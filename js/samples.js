@@ -1,5 +1,6 @@
 // 사이트에 들어 있는 추천 작품. 저장소(Firestore)에 없으므로 지워지지 않는다. 그림은 samples/번호-컷.webp
-window.SAMPLES=[
+// 그림을 다시 찍으면 아래 V 와 teacher.html 의 ?v= 를 올린다 (브라우저가 옛 그림을 보여 주지 않게)
+window.SAMPLES=(V=>[
  {
   "title": "티라노 엄마",
   "name": "도윤",
@@ -110,4 +111,4 @@ window.SAMPLES=[
    "해적은 배를 모두의 놀이터로 선물했어요."
   ]
  }
-].map((s,i)=>({...s,id:'sample'+(i+1),g:1,kind:'story',best:true,fixed:true,thumb:`samples/${i+1}-1.webp`,imgs:[1,2,3,4].map(k=>`samples/${i+1}-${k}.webp`)}));
+].map((s,i)=>({...s,id:'sample'+(i+1),g:1,kind:'story',best:true,fixed:true,thumb:`samples/${i+1}-1.webp?v=${V}`,imgs:[1,2,3,4].map(k=>`samples/${i+1}-${k}.webp?v=${V}`)})))(2);

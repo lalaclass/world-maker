@@ -2,7 +2,7 @@
 firebase.initializeApp({apiKey:'AIzaSyAhg3BDuDCz-AfRtS87De1hv8gfZgzmCv8',authDomain:'turtle-coding.firebaseapp.com',projectId:'turtle-coding',appId:'1:198857698614:web:d9efa609440752a848d797'});
 const auth=firebase.auth(),db=firebase.firestore(),COL=db.collection('worldshots'),$=q=>document.querySelector(q),STEP=150;
 const el=(tag,o={},...kids)=>{const e=Object.assign(document.createElement(tag),o);e.append(...kids);return e;};
-const pic=u=>typeof u==='string'&&/^(data:image\/jpeg;base64,|samples\/[\w-]+\.webp$)/.test(u)?u:'';
+const pic=u=>typeof u==='string'&&/^(data:image\/jpeg;base64,|samples\/[\w-]+\.webp(\?v=\d+)?$)/.test(u)?u:'';
 let shots=[],shown=[],kind='photo',g=0,c=0,max=STEP,stop=null,open=null,best=[],stopBest=null;const full=new Map();
 // 추천 작품 = 옮겨 온 학생 작품(best) + 사이트에 들어 있는 작품(SAMPLES). 둘 다 지우기가 안 된다
 const find=id=>best.find(s=>s.id===id)||shots.find(s=>s.id===id)||SAMPLES.find(s=>s.id===id),label=s=>s.best?`${s.g}학년 ${s.name||''}`:`${who(s)} ${s.name||''}`;
