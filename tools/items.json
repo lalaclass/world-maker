@@ -181,6 +181,38 @@
 "src": "tripo"
 },
 {
+"k": "egg",
+"c": "dino",
+"ko": "공룡 알",
+"h": 1.0,
+"a": [],
+"src": "tools/dinoprop.py"
+},
+{
+"k": "nest",
+"c": "dino",
+"ko": "알 둥지",
+"h": 1.2,
+"a": [],
+"src": "tools/dinoprop.py"
+},
+{
+"k": "bone",
+"c": "dino",
+"ko": "공룡 뼈",
+"h": 0.6,
+"a": [],
+"src": "tools/dinoprop.py"
+},
+{
+"k": "fossil",
+"c": "dino",
+"ko": "뼈 화석",
+"h": 2.2,
+"a": [],
+"src": "tools/dinoprop.py"
+},
+{
 "k": "dog",
 "c": "animal",
 "ko": "강아지",
