@@ -71,7 +71,7 @@ async function page(s,L){await document.fonts.load('60px Pop','가');const c=doc
   return c.toDataURL('image/jpeg',.9);}
 function shut(){flip?.();open=null;$('#view').hidden=true;}
 const move=k=>{const s=shown[arrows()+k];if(s)show(s.id);};
-const go=k=>isBook()?turn(k):move(k);$('#prev').onclick=()=>go(-1);$('#next').onclick=()=>go(1);$('#pb').onclick=()=>move(-1);$('#nb').onclick=()=>move(1);$('#close').onclick=shut;$('#view').onclick=e=>{if(e.target===$('#view')||e.target.className==='pic')shut();};
+const go=k=>isBook()?turn(k):move(k);$('#prev').onclick=()=>go(-1);$('#next').onclick=()=>go(1);$('#pb').onclick=()=>move(-1);$('#nb').onclick=()=>move(1);$('#close').onclick=$('#x').onclick=shut;$('#view').onclick=e=>{if(e.target===$('#view')||e.target.className==='pic')shut();};
 $('#save').onclick=async()=>{const s=find(open);if(!s)return;let L;try{L=await load(s);if(!L.every(Boolean))throw 0;}catch{alert('사진을 다 불러오지 못했어요. 조금 뒤에 다시 눌러 주세요.');return;}const d=when(s);el('a',{href:s.kind==='story'?await page(s,L):L[0],download:s.best?`추천작품_${(s.title||'').replace(/[\\/:*?"<>|]/g,'')}.jpg`:`${s.g}학년${s.c}반${s.n}번_${(s.name||'').replace(/[\\/:*?"<>|]/g,'')}_${two(d.getMonth()+1)}${two(d.getDate())}_${time(d).replace(':','')}.jpg`}).click();};
 $('#best').onclick=async()=>{const s=find(open);if(!s||s.fixed)return;$('#best').disabled=true;try{await COL.doc(s.id).update({best:!s.best});}catch(e){alert(`옮기지 못했어요 (${e.code||e.message})`);}$('#best').disabled=false;};
 $('#del').onclick=async()=>{const s=find(open);if(s&&!s.best&&confirm(`${who(s)} ${s.name||''} ${s.kind==='story'?'동화를':'사진을'} 지울까요? 되돌릴 수 없어요.`)){const n=shown[arrows()+1]||shown[arrows()-1];if(await erase([s]))n?show(n.id):shut();}};
