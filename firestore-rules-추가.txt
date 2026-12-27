@@ -1,0 +1,26 @@
+Firebase 콘솔 → turtle-coding 프로젝트 → Firestore Database → 규칙(Rules) 탭
+기존 규칙의 "match /databases/{database}/documents {" 안쪽에 아래 덩어리를 붙여 넣고 [게시]를 눌러요.
+(다른 규칙은 그대로 두세요)
+
+    // 3D 세상 만들기 사진·4컷 동화: 학생은 로그인 없이 보내기만, 보기·지우기는 선생님만
+    match /worldshots/{id} {
+      allow read, delete: if request.auth != null && request.auth.token.email == '김정이@turtle-coding.local';
+      allow create, update: if id.size() == 16
+        && request.resource.data.keys().hasOnly(['g', 'c', 'n', 'name', 'title', 'thumb', 'at', 'kind', 'words'])
+        && request.resource.data.g is int && request.resource.data.g >= 1 && request.resource.data.g <= 6
+        && request.resource.data.c is int && request.resource.data.c >= 1 && request.resource.data.c <= 20
+        && request.resource.data.n is int && request.resource.data.n >= 1 && request.resource.data.n <= 50
+        && request.resource.data.name is string && request.resource.data.name.size() >= 1 && request.resource.data.name.size() <= 10
+        && request.resource.data.title is string && request.resource.data.title.size() <= 20
+        && request.resource.data.thumb is string && request.resource.data.thumb.size() <= 90000
+        && request.resource.data.kind in ['photo', 'story']
+        && request.resource.data.words is list && request.resource.data.words.size() <= 4
+        && request.resource.data.words.join('').size() <= 200
+        && request.resource.data.at == request.time;
+      match /full/{f} {
+        allow read, delete: if request.auth != null && request.auth.token.email == '김정이@turtle-coding.local';
+        allow create, update: if id.size() == 16 && f in ['img', 'c1', 'c2', 'c3', 'c4']
+          && request.resource.data.keys().hasOnly(['img'])
+          && request.resource.data.img is string && request.resource.data.img.size() <= 900000;
+      }
+    }

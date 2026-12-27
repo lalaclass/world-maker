@@ -156,7 +156,7 @@ export class World{
       else if(!d.m&&e.type==='pointerup'){const i=this.pick(e.clientX,e.clientY);if(i)this.poke(i);}};
     c.addEventListener('pointerup',up);c.addEventListener('pointercancel',up);c.addEventListener('contextmenu',e=>e.preventDefault());
     const K={ArrowUp:'f',KeyW:'f',ArrowDown:'b',KeyS:'b',ArrowLeft:'l',KeyA:'l',ArrowRight:'r',KeyD:'r'};
-    addEventListener('keydown',e=>{if(this.mode==='walk'&&K[e.code]){this.keys[K[e.code]]=1;e.preventDefault();}});addEventListener('keyup',e=>{if(K[e.code])this.keys[K[e.code]]=0;});addEventListener('blur',()=>this.keys={});
+    addEventListener('keydown',e=>{if((this.mode==='walk'||this.mode==='shot'&&!/^(INPUT|TEXTAREA)$/.test(e.target.tagName))&&K[e.code]){this.keys[K[e.code]]=1;e.preventDefault();}});addEventListener('keyup',e=>{if(K[e.code])this.keys[K[e.code]]=0;});addEventListener('blur',()=>this.keys={});
   }
   land(i){i.pop=1;}
   // 플레이 중에 누르면 반응한다
@@ -166,7 +166,7 @@ export class World{
   // ---------- 플레이 ----------
   play(on){
     this.keys={};
-    if(!on){this.mode='edit';this.O.enabled=true;this.O.autoRotate=false;this.O.minDistance=3;this.C.rotation.order='XYZ';if(this.saved){this.C.position.copy(this.saved.p);this.O.target.copy(this.saved.t);}this.O.update();return;}
+    if(!on){if(this.mode==='shot')this.shot(false);this.mode='edit';this.O.enabled=true;this.C.rotation.order='XYZ';if(this.saved){this.C.position.copy(this.saved.p);this.O.target.copy(this.saved.t);}this.O.update();return;}
     this.saved={p:this.C.position.clone(),t:this.O.target.clone()};this.select(null);this.t=0;for(const i of this.items.values())i.t0=0;for(const i of this.items.values())if(i.cur&&!i.fixed)i.cur.reset().play();
     this.enter();
   }
@@ -181,10 +181,19 @@ export class World{
     this.mode='walk';this.O.enabled=false;
     const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;this.fly=calm?null:{t:0,a:c.clone().add(V(d.x*far*1.25+d.z*7,this.P.rect?5.6:12,d.z*far*1.25-d.x*7)),c:c.clone().add(V(0,1.4,0)),b:p.clone()};if(this.fly&&this.P.rect)this.P.clamp(this.fly.a);
   }
-  sky(on){ // 하늘에서 천천히 돌며 보기
-    if(on){this.mode='sky';this.fly=null;this.C.rotation.order='XYZ';this.O.enabled=true;this.O.autoRotate=true;this.O.autoRotateSpeed=.9;const c=this.walkPos,m=!!this.P.rect;this.O.target.set(0,1,0);this.C.position.set(Math.sin(this.yaw)*(m?10:17),m?5.8:10,Math.cos(this.yaw)*(m?10:17));this.O.update();}
-    else{this.O.autoRotate=false;this.O.enabled=false;this.mode='walk';this.fly=null;}
+  // 사진 찍기: 보던 모습 그대로 멈추고, 앞에 있는 물건을 가운데 두고 돌려 보거나 가까이·멀리 본다
+  shot(on){
+    this.keys={};const o=this.O;
+    if(on){this.fly=null;const f=this.C.getWorldDirection(V()),c=V(),v=V();let n=0;
+      for(const i of this.items.values()){i.root.getWorldPosition(v);v.sub(this.C.position);const z=v.dot(f);if(z>1&&z<30&&v.angleTo(f)<.6){c.add(v);n++;}}
+      const L=n?cl(c.divideScalar(n).dot(f),3,20):7;this.C.rotation.order='XYZ';o.target.copy(this.C.position).addScaledVector(f,L);
+      this.mode='shot';o.enabled=true;o.minDistance=1.5;o.maxDistance=this.P.rect?14:40;o.maxPolarAngle=1.75;o.update();}
+    else{o.enabled=false;o.minDistance=3;o.maxDistance=42;o.maxPolarAngle=1.5;this.mode='walk';}
   }
+  zoom(k){const o=this.O,d=this.C.position.clone().sub(o.target);d.setLength(cl(d.length()*k,o.minDistance,o.maxDistance));this.C.position.copy(o.target).add(d);}
+  // 사진 화면에서 방향 단추: 보는 곳을 위아래·옆으로 옮긴다
+  pan(dt){const k=this.keys,x=(k.r||0)-(k.l||0),y=(k.f||0)-(k.b||0);if(!x&&!y)return;const o=this.O,s=o.target.distanceTo(this.C.position)*.6*dt,m=V(x*s,0,0).applyQuaternion(this.C.quaternion);m.y+=y*s;
+    const q=o.target.clone().add(m);q.x=cl(q.x,-30,30);q.z=cl(q.z,-30,30);q.y=cl(q.y,.2,12);m.subVectors(q,o.target);o.target.copy(q);this.C.position.add(m);}
   photo(w=960,h=600){const s=this.ring.visible;this.ring.visible=false;const pr=this.R.getPixelRatio();this.R.setPixelRatio(1);this.R.setSize(w,h,false);this.C.view=null;this.C.aspect=w/h;this.C.updateProjectionMatrix();this.R.render(this.S,this.C);const u=this.cv.toDataURL('image/jpeg',.86);
     this.R.setPixelRatio(pr);this.size();this.ring.visible=s;this.R.render(this.S,this.C);return u;}
   // ---------- 매 순간 ----------
@@ -206,7 +215,7 @@ export class World{
       if(i.bub){i.fx.getWorldPosition(i.bub.position);i.bub.position.y+=i.z[1]*(i.d.s||1)+.15;const q=cl(i.bub.position.distanceTo(this.C.position)/11,.55,2.2),m=i.bub.material.map.image;i.bub.scale.set(m.width/150*q,m.height/150*q,1);}
     }
     if(this.sel){const d=this.sel.d,s=this.rr*(d.s||1);this.ring.position.set(d.p[0],d.p[1]+.05,d.p[2]);this.ring.scale.setScalar(s);}
-    if(this.mode==='walk')this.walk(dt);else{this.O.update();if(this.mode==='edit'){const g=this.O.target;g.y=cl(g.y,0,6);this.P.clamp(g,0);}if(this.C.position.y<.3)this.C.position.y=.3;}
+    if(this.mode==='walk')this.walk(dt);else{if(this.mode==='shot')this.pan(dt);this.O.update();if(this.mode==='edit'){const g=this.O.target;g.y=cl(g.y,0,6);this.P.clamp(g,0);}if(this.C.position.y<.3)this.C.position.y=.3;}
     this.R.render(this.S,this.C);this.ev.frame?.();this.tune(raw);
   }
   walk(dt){

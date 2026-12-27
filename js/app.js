@@ -1,5 +1,5 @@
 import {World} from './world.js';import {CATS,ITEMS} from './catalog.js';import {BY} from './assets.js';
-import {actName,FX} from './fx.js';import {PLACES,TIMES,WEATHER,WALLS,WC,FLOORS,ROOMS} from './places.js';import * as DB from './store.js';import {I,SKY} from './icons.js';
+import {actName,FX} from './fx.js';import {PLACES,TIMES,WEATHER,WALLS,WC,FLOORS,ROOMS} from './places.js';import * as DB from './store.js';import {newId,sendPhoto} from './send.js';import {I,SKY} from './icons.js';
 const $=q=>document.querySelector(q),el=(h)=>{const t=document.createElement('template');t.innerHTML=h.trim();return t.content.firstChild;},esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const MAX=60,MAXS=8;let work=null,cur=0,hist=[],hp=0,tab=CATS[0][0],ptab='act',clip=null,busy=false,saveT=0,dirty=false;
 const sc=()=>work.scenes[cur];
@@ -113,12 +113,11 @@ function panel(){
     const g=el('<div class="cols"></div>');COL.forEach(c=>{const x=el(`<button style="--c:${c}" class="${d.col===c?'on':''}" aria-label="색 ${c}"></button>`);x.onclick=()=>{d.col=c;upd();};g.append(x);});b.append(g);
     const m=el('<div class="mat"></div>');[['','처음 색','#e8f1f7'],['stone','돌','#cfccc3'],['gold','황금','linear-gradient(120deg,#ffd75a,#eda51a 60%,#ffe48c)']].forEach(([v,n,c])=>{const x=el(`<button style="--c:${c}" class="${(d.col||'')===v?'on':''}">${n}</button>`);x.onclick=()=>{if(v)d.col=v;else delete d.col;upd();};m.append(x);});if(i.item.c==='fx'){m.lastChild.remove();m.lastChild.remove();b.append(m);}else b.append(m,el('<p>돌이나 황금을 고르면 조각상이 돼요.</p>'));
   }else if(ptab==='pic'){
-    const a=el(`<button class="big">${I.album}내 사진첩에서</button>`),f=el(`<button class="big w">${I.load}컴퓨터에서 그림 가져오기</button>`);
+    const f=el(`<button class="big">${I.load}컴퓨터에서 그림 가져오기</button>`);
     const use=u=>{const id=DB.uid();work.pics[id]=u;d.img=id;upd();};
-    a.onclick=()=>album(use);f.onclick=()=>{const q=$('#fp');q.value='';q.onchange=()=>q.files[0]&&shrink(q.files[0]).then(use,()=>toast('이 그림은 열 수 없어요'));q.click();};b.append(a,f);if(d.img){const x=el(`<button class="big w">${I.x}그림 빼기</button>`);x.onclick=()=>{delete d.img;upd();};b.append(x);}b.append(el('<p>플레이에서 찍은 사진을 걸 수 있어요.</p>'));}
+    f.onclick=()=>{const q=$('#fp');q.value='';q.onchange=()=>q.files[0]&&shrink(q.files[0]).then(use,()=>toast('이 그림은 열 수 없어요'));q.click();};b.append(f);if(d.img){const x=el(`<button class="big w">${I.x}그림 빼기</button>`);x.onclick=()=>{delete d.img;upd();};b.append(x);}}
 }
 async function shrink(f){const b=await createImageBitmap(f),k=Math.min(1,900/Math.max(b.width,b.height)),c=document.createElement('canvas');c.width=b.width*k;c.height=b.height*k;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(b,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.86);}
-async function album(use){const L=(await DB.all('photos')).sort((a,b)=>b.at-a.at);modal(`<h2>내 사진첩</h2>${L.length?'<div class="ph"></div>':'<p>아직 사진이 없어요.<br>플레이를 누르고 사진 찍기를 해 보세요.</p>'}<div class="bt"><button data-x>닫기</button></div>`,m=>{L.forEach(p=>{const q=el(`<div><button class="p" aria-label="사진" style="background-image:url(${p.u})"></button><button class="x" aria-label="사진 지우기">${I.x}</button></div>`);q.querySelector('.p').onclick=()=>{if(use){mclose();use(p.u);}else{const a=document.createElement('a');a.href=p.u;a.download='내 사진.jpg';a.click();}};q.querySelector('.x').onclick=()=>ask('사진을 지울까요?','지운 사진은 다시 살릴 수 없어요.','지우기',async()=>{await DB.del('photos',p.id);album(use);});m.querySelector('.ph').append(q);});});}
 function dup(d){if(full())return;const n=JSON.parse(JSON.stringify(d));n.id=work.n++;const z=BY[n.k].z,s=(n.s||1);if(n.wallOn){n.p[0]+=Math.cos(n.r)*(z[0]*s+.3);n.p[2]-=Math.sin(n.r)*(z[0]*s+.3);}else{n.p[0]+=Math.min(4,z[0]*s*.8+.6);delete n.on;if(d.on)n.p[1]=0;}const c=W.P.clamp({x:n.p[0],z:n.p[2]});if(!n.wallOn){n.p[0]=c.x;n.p[2]=c.z;}const sn=sc();W.make(n).then(i=>{if(sc()!==sn){W.drop(i);return;}W.put(i);done(i);});}
 function remove(i){for(const k of W.kids(i))if(k.d.on===i.d.id){delete k.d.on;if(!k.d.wallOn){const y=k.d.p[1];k.d.p[1]=0;W.apply(k);for(const q of W.kids(k)){q.d.p[1]-=y;W.apply(q);}}}W.select(null);W.drop(i);W.items.delete(i.d.id);sc().items=sc().items.filter(d=>d!==i.d);commit();}
 // 돌리기·크기·높이 손잡이
@@ -131,16 +130,34 @@ const G=$('#grips');[['r','turn','돌리기',''],['s','size','크기',''],['e','
 let U=1;const ru=()=>{U=parseFloat(getComputedStyle(document.documentElement).fontSize)/100;W.cut=document.body.classList.contains('play')?0:Math.round(154*U);W.size();};ru();addEventListener('resize',ru);
 function grips(){const i=W.sel;G.hidden=!i||W.mode!=='edit';if(G.hidden)return;if(G.querySelector('.on'))return;const a=W.anchor(i),r=$('#stage').getBoundingClientRect();G.style.left=Math.min(r.right-470*U,Math.max(305*U,a.x))+'px';G.style.top=Math.min(r.bottom-10*U,Math.max(172*U,a.y-10*U))+'px';}
 // ---------- 플레이 ----------
-let sky=false,ht;
-async function play(){if(busy||W.mode!=='edit')return;document.activeElement?.blur?.();W.select(null);dirty=true;await save();document.body.classList.add('play');sky=false;ru();W.play(true);pui();coach.did('play');}
+let shot=false,ht;
+async function play(){if(busy||W.mode!=='edit')return;document.activeElement?.blur?.();W.select(null);dirty=true;await save();document.body.classList.add('play');shot=false;ru();W.play(true);pui();coach.did('play');}
 function stop(){coach.stop();document.body.classList.remove('play');W.play(false);ru();scenes();if(tab==='bg')shelf();}
 function pui(){const n=work.scenes.length,u=$('#pui');clearTimeout(ht);
-  u.innerHTML=`<button class="pbt" id="pback">${I.stop}고치러 가기</button>${n>1?`<div id="psc"><button data-s="-1" aria-label="앞 장면" ${cur?'':'disabled'}>${I.l}</button><b>장면 ${cur+1}</b><button data-s="1" aria-label="다음 장면" ${cur<n-1?'':'disabled'}>${I.r}</button></div>`:''}<div id="ptop"><button class="pbt" id="psky">${sky?I.walk+'걸어 다니기':I.sky+'하늘에서 보기'}</button><button class="pbt" id="pcam">${I.cam}사진 찍기</button></div>${sky?'':`<div id="pad"><button class="f" data-k="f" aria-label="앞으로">${I.u}</button><button class="l" data-k="l" aria-label="왼쪽으로 돌기">${I.l}</button><button data-k="b" aria-label="뒤로">${I.d}</button><button data-k="r" aria-label="오른쪽으로 돌기">${I.r}</button></div><div id="phint">방향키로 걷고, 마우스로 끌어 둘러봐요</div>`}`;
-  $('#pback').onclick=stop;$('#psky').onclick=()=>{sky=!sky;W.sky(sky);pui();};$('#pcam').onclick=shoot;
-  u.querySelectorAll('[data-s]').forEach(b=>b.onclick=async()=>{if(busy)return;const s=+b.dataset.s;W.mode='edit';W.O.enabled=false;const i=cur+s;cur=i;hist=[snap()];hp=0;hbtn();await openScene();W.O.autoRotate=false;W.saved={p:W.C.position.clone(),t:W.O.target.clone()};sky=false;W.t=0;W.enter();pui();});
+  const pad=(f,b)=>`<div id="pad"><button class="f" data-k="f" aria-label="${f}">${I.u}</button><button class="l" data-k="l" aria-label="왼쪽으로">${I.l}</button><button data-k="b" aria-label="${b}">${I.d}</button><button data-k="r" aria-label="오른쪽으로">${I.r}</button></div>`;
+  if(shot){u.innerHTML=`<button class="pbt" id="pback">${I.walk}걸어 다니기</button><div id="pzoom"><button data-z=".8" aria-label="가까이">${I.plus}<b>가까이</b></button><button data-z="1.25" aria-label="멀리">${I.minus}<b>멀리</b></button></div><button id="snap">${I.cam}찰칵</button>${pad('위로','아래로')}<div id="phint" class="top">마우스로 끌어서 돌려 봐요</div>`;
+    $('#pback').onclick=()=>aim(false);$('#snap').onclick=shoot;u.querySelectorAll('[data-z]').forEach(b=>b.onclick=()=>W.zoom(+b.dataset.z));}
+  else{u.innerHTML=`<button class="pbt" id="pback">${I.stop}고치러 가기</button>${n>1?`<div id="psc"><button data-s="-1" aria-label="앞 장면" ${cur?'':'disabled'}>${I.l}</button><b>장면 ${cur+1}</b><button data-s="1" aria-label="다음 장면" ${cur<n-1?'':'disabled'}>${I.r}</button></div>`:''}<div id="ptop"><button class="pbt" id="pcam">${I.cam}사진 찍기</button></div>${pad('앞으로','뒤로')}<div id="phint">방향키로 걷고, 마우스로 끌어 둘러봐요</div>`;
+    $('#pback').onclick=stop;$('#pcam').onclick=()=>aim(true);}
+  u.querySelectorAll('[data-s]').forEach(b=>b.onclick=async()=>{if(busy)return;const s=+b.dataset.s;W.mode='edit';W.O.enabled=false;const i=cur+s;cur=i;hist=[snap()];hp=0;hbtn();await openScene();W.saved={p:W.C.position.clone(),t:W.O.target.clone()};shot=false;W.t=0;W.enter();pui();});
   u.querySelectorAll('[data-k]').forEach(b=>{b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);W.keys[b.dataset.k]=1;};b.onpointerup=b.onpointercancel=()=>W.keys[b.dataset.k]=0;});
   ht=setTimeout(()=>{const h=$('#phint');if(h)h.style.opacity=0;},7000);}
-async function shoot(){const u=W.photo();const f=$('#flash');f.classList.remove('go');void f.offsetWidth;f.classList.add('go');try{await DB.put('photos',{id:DB.uid(),at:Date.now(),u});toast('찰칵! 사진첩에 넣었어요. 액자에 걸 수 있어요');}catch{toast('사진을 저장하지 못했어요');}}
+function aim(on){if(busy)return;shot=on;W.shot(on);if(on)coach.stop();pui();}
+// 찍은 사진은 크게 보여 주고, 마음에 들면 선생님께 보낸다(이 컴퓨터에는 남기지 않는다)
+function shoot(){if(mclose||busy)return;const u=W.photo(1200,Math.round(1200*W.cv.clientHeight/W.cv.clientWidth)),f=$('#flash');f.classList.remove('go');void f.offsetWidth;f.classList.add('go');W.keys={};
+  modal(`<h2>찰칵! 사진이 나왔어요</h2><img class="shotimg" src="${u}" alt="찍은 사진"><div class="bt"><button data-x>다시 찍기</button><button class="ok">${I.send}선생님께 보내기</button></div>`,m=>{
+    m.querySelector('.ok').onclick=()=>sendForm(u);});}
+// 누구인지는 작품을 새로 시작하면 지워진다(같은 컴퓨터를 다음 반 친구가 쓰므로)
+const WHO=new WeakMap(),LIM={g:6,c:20,n:50};
+function sendForm(u){const id=newId(),wk=work,w=WHO.get(wk)||{title:/^나의 (세상|박물관)$/.test(wk.name)?'':wk.name};
+  modal(`<h2>선생님께 보내기</h2><div class="snd"><img class="shotimg" src="${u}" alt="보낼 사진"><div class="who">${[['g','학년'],['c','반'],['n','번']].map(([k,t])=>`<label><input class="inp" data-w="${k}" inputmode="numeric" maxlength="2" autocomplete="off" value="${w[k]||''}">${t}</label>`).join('')}${[['name','이름',10],['title','제목',20]].map(([k,t,x])=>`<label class="wd">${t}<input class="inp" data-w="${k}" maxlength="${x}" autocomplete="off" value="${esc(w[k]||'')}"></label>`).join('')}</div></div><p class="msg" role="status">빈칸을 모두 채워요</p><div class="bt"><button data-x>그만두기</button><button class="ok">${I.send}보내기</button></div>`,m=>{
+    const Q=[...m.querySelectorAll('.inp')],ok=m.querySelector('.ok'),no=m.querySelector('[data-x]'),msg=m.querySelector('.msg'),say=(t,bad)=>{msg.textContent=t;msg.classList.toggle('no',!!bad);};let on=false;
+    m.onpointerdown=null;no.onclick=()=>{if(!on)mclose();};
+    const go=async()=>{if(on)return;const v={};for(const q of Q){const k=q.dataset.w;if(!LIM[k]){const x=q.value.trim();if(!x){say(k==='name'?'이름을 써요':'작품 제목을 써요',1);q.focus();return;}v[k]=x;continue;}const x=+q.value;if(!(x>=1&&x<=LIM[k])){say({g:'학년을 1부터 6까지 숫자로 써요',c:'몇 반인지 숫자로 써요',n:'몇 번인지 숫자로 써요'}[k],1);q.focus();q.select();return;}v[k]=x;}
+      WHO.set(wk,v);on=true;const close=mclose;mclose=()=>{};ok.disabled=no.disabled=true;Q.forEach(q=>q.disabled=true);say('보내고 있어요...');
+      try{await sendPhoto({id,...v,img:u});mclose=close;mclose();modal(`<h2>선생님께 보냈어요!</h2><p>${v.g}학년 ${v.c}반 ${v.n}번 ${esc(v.name)}, 「${esc(v.title)}」 사진이 잘 도착했어요.</p><div class="bt"><button class="ok" data-x>좋아요</button></div>`);}
+      catch(e){console.warn(e);mclose=close;on=false;ok.disabled=no.disabled=false;Q.forEach(q=>q.disabled=false);say('보내지 못했어요. 보내기를 한 번 더 눌러 봐요',1);}};
+    Q.forEach((q,i)=>{q.oninput=()=>{if(LIM[q.dataset.w])q.value=q.value.replace(/\D/g,'');say('빈칸을 모두 채워요');};q.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();Q[i+1]?Q[i+1].focus():go();}};});ok.onclick=go;});}
 // ---------- 처음 하는 아이를 위한 안내: 실제로 해 보면 다음으로 넘어간다 ----------
 const HAND='<svg viewBox="0 0 48 56" aria-hidden="true"><path d="M17 30V9a4.500 4.500 0 0 1 9 0v14l12 3c4 1 6 4 5 8l-2 11c-1 5-4 8-9 8h-7c-4 0-6-1-8-4L6 38c-2-3-1-6 1-7s5-1 7 1z" fill="#fff" stroke="#17324d" stroke-width="3" stroke-linejoin="round"/></svg>';
 const coach={on:false,k:0,S:[['put','물건을 끌어다 놓아요'],['move','움직임을 골라요'],['play','플레이를 눌러요'],['walk','방향키로 걸어 다녀요']],
@@ -164,7 +181,7 @@ const DOORS=[['grass','left:13.564%;top:36.914%;width:15.914%;height:56.152%','l
 ['space','left:56.993%;top:39.355%;width:13.359%;height:50.781%','left:21.317%;top:10.577%;width:57.994%;height:66.346%;--bs:1290.73% 296.81%;--bp:64.866% 67.452%','left:11.912%;top:83.654%;width:72.100%;height:15.769%;--bs:1038.19% 1248.78%;--bp:64.828% 88.960%','#c79bff'],
 ['snow','left:70.519%;top:38.379%;width:15.495%;height:55.176%','left:22.432%;top:11.858%;width:48.378%;height:66.549%;--bs:1333.99% 272.34%;--bp:79.992% 70.988%','left:8.649%;top:81.416%;width:64.865%;height:18.230%;--bs:994.94% 994.17%;--bp:79.889% 92.617%','#d9f1ff']];
 function home(){
-  const h=$('#home');h.innerHTML=`<div class="hs"><h1 class="sr">3D 세상 만들기</h1>${DOORS.map(([k,a,b,c,g])=>`<button data-p="${k}" aria-label="${PLACES[k]}" style="${a};--g:${g}"><i style="${b}"><u></u></i><s style="${c}"></s></button>`).join('')}</div><footer>제작 : 김정이 선생님 · © 2026 Lala AI Class</footer>`;
+  const h=$('#home');h.innerHTML=`<div class="hs"><h1 class="sr">3D 세상 만들기</h1>${DOORS.map(([k,a,b,c,g])=>`<button data-p="${k}" aria-label="${PLACES[k]}" style="${a};--g:${g}"><i style="${b}"><u></u></i><s style="${c}"></s></button>`).join('')}</div><footer>제작 : 김정이 선생님 · © 2026 Lala AI Class · <a href="teacher.html">선생님 페이지</a></footer>`;
   delete h.dataset.go;
   // 문을 누르면 그 문이 켜진 채로 세상을 준비하고, 다 되면 첫 화면이 스르르 걷힌다. 오래 걸리면 먼저 걷고 불러오는 중이라고 알린다
   h.querySelectorAll('[data-p]').forEach(b=>b.onclick=async()=>{if(h.dataset.go)return;h.dataset.go=1;b.classList.add('on');
@@ -178,7 +195,7 @@ $('#goHome').onclick=()=>{if(busy)return;const go=()=>{W.select(null);clearTimeo
   if(work.scenes.some(s=>s.items.length))ask('처음으로 갈까요?','지금 만든 세상은 사라져요.','처음으로',go);else go();};
 $('#help').onclick=()=>coach.on?coach.stop():coach.start();$('#name').onclick=()=>rename(work,()=>{nm();later();});$('#undo').onclick=()=>step(-1);$('#redo').onclick=()=>step(1);$('#play').onclick=play;
 addEventListener('keydown',e=>{
-  if(e.key==='Escape'){if(mclose)mclose();else if(W.mode!=='edit')stop();else W.select(null);return;}
+  if(e.key==='Escape'){if(mclose)mclose();else if(shot&&W.mode==='shot')aim(false);else if(W.mode!=='edit')stop();else W.select(null);return;}
   if(mclose||!work||W.mode!=='edit'||/^(INPUT|TEXTAREA)$/.test(e.target.tagName))return;const k=e.code,c=e.ctrlKey||e.metaKey;
   if(c&&k==='KeyZ'){e.preventDefault();step(e.shiftKey?1:-1);}else if(c&&k==='KeyY'){e.preventDefault();step(1);}
   else if((k==='Delete'||k==='Backspace')&&W.sel){e.preventDefault();remove(W.sel);}

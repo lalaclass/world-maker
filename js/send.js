@@ -1,0 +1,13 @@
+// 찍은 사진을 선생님께 보낸다 (Firebase turtle-coding 프로젝트의 worldshots 모음, 보는 것은 선생님만)
+const KEY='AIzaSyAhg3BDuDCz-AfRtS87De1hv8gfZgzmCv8',DOCS='projects/turtle-coding/databases/(default)/documents';
+export function newId(){const ch='ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789',a=new Uint32Array(16);crypto.getRandomValues(a);return Array.from(a,n=>ch[n%ch.length]).join('');}
+async function resize(u,w,q){const i=new Image();i.src=u;await i.decode();const c=document.createElement('canvas');c.width=w;c.height=Math.round(w*i.height/i.width);c.getContext('2d').drawImage(i,0,0,c.width,c.height);return c.toDataURL('image/jpeg',q);}
+// 목록용 작은 그림과 큰 사진을 나누어 한 번에 저장한다. 같은 id 로 다시 보내면 한 장으로 남는다
+export async function sendPhoto({id,g,c,n,name:who,title,img}){
+  const thumb=await resize(img,320,.75);if(img.length>880000)img=await resize(img,1000,.75);
+  const int=v=>({integerValue:String(v)}),str=v=>({stringValue:v}),name=`${DOCS}/worldshots/${id}`;
+  const r=await fetch(`https://firestore.googleapis.com/v1/${DOCS}:commit?key=${KEY}`,{method:'POST',headers:{'Content-Type':'application/json'},signal:AbortSignal.timeout(20000),body:JSON.stringify({writes:[
+    {update:{name,fields:{g:int(g),c:int(c),n:int(n),name:str(who.slice(0,10)),title:str(title.slice(0,20)),thumb:str(thumb),kind:str('photo'),words:{arrayValue:{}}}},updateTransforms:[{fieldPath:'at',setToServerValue:'REQUEST_TIME'}]},
+    {update:{name:name+'/full/img',fields:{img:str(img)}}}]})});
+  if(!r.ok)throw Error('send '+r.status);
+}

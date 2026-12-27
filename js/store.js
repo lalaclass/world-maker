@@ -1,10 +1,5 @@
-// 저장: 이 컴퓨터(IndexedDB)와 파일
-const DB=new Promise((ok,no)=>{const r=indexedDB.open('world-maker',1);r.onupgradeneeded=()=>{r.result.createObjectStore('works',{keyPath:'id'});r.result.createObjectStore('photos',{keyPath:'id'});};r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error);});
-const run=async(s,m,f)=>{const d=await DB;return new Promise((ok,no)=>{const t=d.transaction(s,m),q=f(t.objectStore(s));t.oncomplete=()=>ok(q.result);t.onerror=t.onabort=()=>no(t.error);});};
-export const all=s=>run(s,'readonly',o=>o.getAll());
-export const get=(s,id)=>run(s,'readonly',o=>o.get(id));
-export const put=(s,v)=>run(s,'readwrite',o=>o.put(v));
-export const del=(s,id)=>run(s,'readwrite',o=>o.delete(id));
+// 작품은 컴퓨터에 남기지 않는다. 전에 쌓인 사진첩도 지워서 다음 반 학생에게 보이지 않게 한다
+try{indexedDB.deleteDatabase('world-maker');}catch{}
 export const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 export const newScene=place=>({place,time:'day',weather:'none',items:[]});
 export const newWork=place=>({v:1,id:uid(),name:place==='museum'?'나의 박물관':'나의 세상',edited:Date.now(),n:1,pics:{},scenes:[newScene(place)]});
