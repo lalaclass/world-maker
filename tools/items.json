@@ -1259,10 +1259,9 @@
 "k": "fort",
 "c": "house",
 "ko": "큰 성",
-"h": 6.0,
+"h": 7.6,
 "a": [],
-"src": "3r6gq3ow6O",
-"title": "Castle Fortress"
+"src": "tools/castleprop.py"
 },
 {
 "k": "tent",
