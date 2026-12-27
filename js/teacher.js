@@ -16,13 +16,19 @@ const uniq=a=>[...new Set(a)].sort((x,y)=>x-y);
 function draw(){
   const mine=shots.filter(s=>(s.kind||'photo')===kind),num=k=>shots.filter(s=>(s.kind||'photo')===k).length,tab=(k,n)=>{const b=el('button',{textContent:`${n} ${num(k)}`,className:k===kind?'on':''});b.onclick=()=>{kind=k;g=c=0;draw();};return b;};
   if(g&&!mine.some(s=>s.g===g))g=c=0;const inG=mine.filter(s=>!g||s.g===g);if(c&&!inG.some(s=>s.c===c))c=0;shown=inG.filter(s=>!c||s.c===c);
-  const wipe=el('button',{className:'line end',textContent:`지금 보이는 ${shown.length}개 모두 지우기`});wipe.onclick=async()=>{const L=[...shown];if(confirm(`지금 보이는 ${kind==='story'?'동화':'사진'} ${L.length}개를 모두 지울까요? 되돌릴 수 없어요.`))await erase(L);};
-  $('#bar').replaceChildren(tab('photo','사진'),tab('story','4컷 동화'),el('i'),...(mine.length?[...chips('학년',uniq(mine.map(s=>s.g)),g,v=>{g=v;c=0;}),...chips('반',uniq(inG.map(s=>s.c)),c,v=>c=v),wipe]:[]));
+  for(const id of picked)if(!shown.some(s=>s.id===id))picked.delete(id);if(!shown.length)picking=false;
+  $('#bar').replaceChildren(tab('photo','사진'),tab('story','4컷 동화'),el('i'),...(mine.length?[...chips('학년',uniq(mine.map(s=>s.g)),g,v=>{g=v;c=0;}),...chips('반',uniq(inG.map(s=>s.c)),c,v=>c=v),el('span',{id:'sel',className:'end'})]:[]));if(mine.length)selBar();$('#list').classList.toggle('picking',picking);
   const days=new Map();for(const s of shown){const k=day(when(s));days.has(k)?days.get(k).push(s):days.set(k,[s]);}
-  $('#list').replaceChildren(...(shown.length?[...days].flatMap(([k,L])=>[el('h2',{},k+' ',el('small',{textContent:L.length+'개'})),el('div',{className:'gal'},...L.map(s=>{const b=el('button',{className:'t'},s.kind==='story'?el('div',{className:'cv'},front(s)):el('img',{src:pic(s.thumb),alt:''}),el('span',{},`${who(s)} ${s.name||''}`,el('small',{textContent:time(when(s))})),el('em',{textContent:s.title||''}));b.onclick=()=>show(s.id);return b;}))]):[el('p',{className:'empty',textContent:`아직 받은 ${kind==='story'?'동화가':'사진이'} 없어요. 학생이 보내면 여기에 저절로 나타나요.`})]));
+  $('#list').replaceChildren(...(shown.length?[...days].flatMap(([k,L])=>[el('h2',{},k+' ',el('small',{textContent:L.length+'개'})),el('div',{className:'gal'},...L.map(s=>{const b=el('button',{className:'t'},s.kind==='story'?el('div',{className:'cv'},front(s)):el('img',{src:pic(s.thumb),alt:''}),el('span',{},`${who(s)} ${s.name||''}`,el('small',{textContent:time(when(s))})),el('em',{textContent:s.title||''}));b.append(el('i',{className:'ck'}));if(picking)b.ariaPressed=String(picked.has(s.id));b.onclick=()=>{if(!picking)return show(s.id);picked.has(s.id)?picked.delete(s.id):picked.add(s.id);b.ariaPressed=String(picked.has(s.id));selBar();};return b;}))]):[el('p',{className:'empty',textContent:`아직 받은 ${kind==='story'?'동화가':'사진이'} 없어요. 학생이 보내면 여기에 저절로 나타나요.`})]));
   $('#more').hidden=shots.length<max;
   if(open)arrows();
 }
+// 골라서 지우기: 켜면 카드를 눌러 고르고, 고른 것만 지운다
+let picking=false;const picked=new Set();
+function selBar(){const btn=(t,f,o={})=>{const b=el('button',{textContent:t,...o});b.onclick=f;return b;},n=picked.size,all=n===shown.length,noun=kind==='story'?'동화':'사진';
+  $('#sel').replaceChildren(...(picking?[btn(all?'고르기 풀기':'모두 고르기',()=>{picked.clear();if(!all)shown.forEach(s=>picked.add(s.id));draw();}),btn('그만두기',()=>{picking=false;picked.clear();draw();}),
+    btn(n?`고른 ${n}개 지우기`:'지울 것을 눌러 고르세요',async()=>{const L=shown.filter(s=>picked.has(s.id));if(!L.length||!confirm(`고른 ${noun} ${L.length}개를 지울까요? 되돌릴 수 없어요.`))return;if(await erase(L)){picking=false;picked.clear();draw();}},{className:'red',disabled:!n})]
+    :[btn('골라서 지우기',()=>{picking=true;picked.clear();draw();},{className:'line'})]));}
 // 목록의 동화는 표지로 보여 준다. 표지 고르기가 생기기 전 동화는 작은 그림이 네 컷짜리라 첫 컷만 오려 쓴다
 const cutOf=new Map();
 function front(s){const u=pic(s.thumb),c=COVER.make(COVER.of(s.cover,s.id),s.title,s.name||who(s),s.cover?u:cutOf.get(s.id)||u);
