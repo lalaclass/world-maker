@@ -23,12 +23,13 @@ function draw(){
   $('#more').hidden=shots.length<max;
   if(open)arrows();
 }
-// 골라서 지우기: 켜면 카드를 눌러 고르고, 고른 것만 지운다
+// 지우기 두 가지: 골라서 지우기(켜면 카드를 눌러 고른 것만)와 지금 보이는 것 모두 지우기
 let picking=false;const picked=new Set();
 function selBar(){const btn=(t,f,o={})=>{const b=el('button',{textContent:t,...o});b.onclick=f;return b;},n=picked.size,all=n===shown.length,noun=kind==='story'?'동화':'사진';
   $('#sel').replaceChildren(...(picking?[btn(all?'고르기 풀기':'모두 고르기',()=>{picked.clear();if(!all)shown.forEach(s=>picked.add(s.id));draw();}),btn('그만두기',()=>{picking=false;picked.clear();draw();}),
     btn(n?`고른 ${n}개 지우기`:'지울 것을 눌러 고르세요',async()=>{const L=shown.filter(s=>picked.has(s.id));if(!L.length||!confirm(`고른 ${noun} ${L.length}개를 지울까요? 되돌릴 수 없어요.`))return;if(await erase(L)){picking=false;picked.clear();draw();}},{className:'red',disabled:!n})]
-    :[btn('골라서 지우기',()=>{picking=true;picked.clear();draw();},{className:'line'})]));}
+    :[btn('골라서 지우기',()=>{picking=true;picked.clear();draw();},{className:'line'}),
+      btn(`지금 보이는 ${shown.length}개 모두 지우기`,async()=>{const L=[...shown];if(confirm(`지금 보이는 ${noun} ${L.length}개를 모두 지울까요? 되돌릴 수 없어요.`))await erase(L);},{className:'line'})]));}
 // 목록의 동화는 표지로 보여 준다. 표지 고르기가 생기기 전 동화는 작은 그림이 네 컷짜리라 첫 컷만 오려 쓴다
 const cutOf=new Map();
 function front(s){const u=pic(s.thumb),c=COVER.make(COVER.of(s.cover,s.id),s.title,s.name||who(s),s.cover?u:cutOf.get(s.id)||u);
