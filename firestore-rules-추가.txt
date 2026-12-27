@@ -6,7 +6,7 @@ Firebase 콘솔 → turtle-coding 프로젝트 → Firestore Database → 규칙
     match /worldshots/{id} {
       allow read, delete: if request.auth != null && request.auth.token.email == '김정이@turtle-coding.local';
       allow create, update: if id.size() == 16
-        && request.resource.data.keys().hasOnly(['g', 'c', 'n', 'name', 'title', 'thumb', 'at', 'kind', 'words'])
+        && request.resource.data.keys().hasOnly(['g', 'c', 'n', 'name', 'title', 'thumb', 'at', 'kind', 'words', 'cover'])
         && request.resource.data.g is int && request.resource.data.g >= 1 && request.resource.data.g <= 6
         && request.resource.data.c is int && request.resource.data.c >= 1 && request.resource.data.c <= 20
         && request.resource.data.n is int && request.resource.data.n >= 1 && request.resource.data.n <= 50
@@ -16,6 +16,7 @@ Firebase 콘솔 → turtle-coding 프로젝트 → Firestore Database → 규칙
         && request.resource.data.kind in ['photo', 'story']
         && request.resource.data.words is list && request.resource.data.words.size() <= 4
         && request.resource.data.words.join('').size() <= 200
+        && request.resource.data.get('cover', 'A') in ['A', 'C', 'G', 'I']
         && request.resource.data.at == request.time;
       match /full/{f} {
         allow read, delete: if request.auth != null && request.auth.token.email == '김정이@turtle-coding.local';

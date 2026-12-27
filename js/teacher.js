@@ -19,17 +19,36 @@ function draw(){
   const wipe=el('button',{className:'line end',textContent:`지금 보이는 ${shown.length}개 모두 지우기`});wipe.onclick=async()=>{const L=[...shown];if(confirm(`지금 보이는 ${kind==='story'?'동화':'사진'} ${L.length}개를 모두 지울까요? 되돌릴 수 없어요.`))await erase(L);};
   $('#bar').replaceChildren(tab('photo','사진'),tab('story','4컷 동화'),el('i'),...(mine.length?[...chips('학년',uniq(mine.map(s=>s.g)),g,v=>{g=v;c=0;}),...chips('반',uniq(inG.map(s=>s.c)),c,v=>c=v),wipe]:[]));
   const days=new Map();for(const s of shown){const k=day(when(s));days.has(k)?days.get(k).push(s):days.set(k,[s]);}
-  $('#list').replaceChildren(...(shown.length?[...days].flatMap(([k,L])=>[el('h2',{},k+' ',el('small',{textContent:L.length+'개'})),el('div',{className:'gal'},...L.map(s=>{const b=el('button',{className:'t'},el('img',{src:pic(s.thumb),alt:''}),el('span',{},`${who(s)} ${s.name||''}`,el('small',{textContent:time(when(s))})),el('em',{textContent:s.title||''}));b.onclick=()=>show(s.id);return b;}))]):[el('p',{className:'empty',textContent:`아직 받은 ${kind==='story'?'동화가':'사진이'} 없어요. 학생이 보내면 여기에 저절로 나타나요.`})]));
+  $('#list').replaceChildren(...(shown.length?[...days].flatMap(([k,L])=>[el('h2',{},k+' ',el('small',{textContent:L.length+'개'})),el('div',{className:'gal'},...L.map(s=>{const b=el('button',{className:'t'},s.kind==='story'?el('div',{className:'cv'},front(s)):el('img',{src:pic(s.thumb),alt:''}),el('span',{},`${who(s)} ${s.name||''}`,el('small',{textContent:time(when(s))})),el('em',{textContent:s.title||''}));b.onclick=()=>show(s.id);return b;}))]):[el('p',{className:'empty',textContent:`아직 받은 ${kind==='story'?'동화가':'사진이'} 없어요. 학생이 보내면 여기에 저절로 나타나요.`})]));
   $('#more').hidden=shots.length<max;
   if(open)arrows();
 }
+// 목록의 동화는 표지로 보여 준다. 표지 고르기가 생기기 전 동화는 작은 그림이 네 컷짜리라 첫 컷만 오려 쓴다
+const cutOf=new Map();
+function front(s){const u=pic(s.thumb),c=COVER.make(COVER.of(s.cover,s.id),s.title,s.name||who(s),s.cover?u:cutOf.get(s.id)||u);
+  if(!s.cover&&u&&!cutOf.has(s.id)){const im=c.querySelector('img'),i=new Image();i.src=u;i.decode().then(()=>{const k=document.createElement('canvas');k.width=i.width/2-2;k.height=i.height/2-2;k.getContext('2d').drawImage(i,0,0);cutOf.set(s.id,im.src=k.toDataURL('image/jpeg',.85));}).catch(()=>{});}
+  return c;}
 $('#more').onclick=()=>{max+=STEP;watch();};
-function arrows(){const i=shown.findIndex(s=>s.id===open);$('#prev').disabled=i<=0;$('#next').disabled=i<0||i>=shown.length-1;return i;}
+// 사진은 화살표로 다음 사진, 동화는 화살표로 책장을 넘기고 아래 단추로 다음 동화
+let leaf=0;const LAST=4,isBook=()=>shots.find(s=>s.id===open)?.kind==='story';
+function arrows(){const i=shown.findIndex(s=>s.id===open),st=isBook(),a=i<=0,z=i<0||i>=shown.length-1;$('#prev').disabled=st?leaf<=0:a;$('#next').disabled=st?leaf>=LAST:z;$('#prev').ariaLabel=st?'앞 장':'앞 사진';$('#next').ariaLabel=st?'다음 장':'다음 사진';
+  $('#pb').hidden=$('#nb').hidden=$('#pg').hidden=!st;$('#pb').disabled=a;$('#nb').disabled=z;$('#pg').textContent=leaf?`${leaf} / ${LAST}`:'표지';return i;}
+const face=()=>document.querySelectorAll('.pg').forEach((p,i)=>{p.classList.toggle('on',i===leaf);p.inert=i!==leaf;});
+// 책장 넘기기: 종이를 세로 띠 28개로 나누어 바깥쪽 끝부터 휘어지며 넘어간다 (t 0→1)
+const BAND=28,TURN=1500;let flip=null;
+function sheet(p){const w=p.offsetWidth/BAND,root=el('div',{className:'sheet'}),bands=[];let at=root;for(let i=0;i<BAND;i++){const c=p.cloneNode(true);c.className+=' on';c.style.cssText=`width:${w*BAND}px;left:${-i*w}px`;const b=el('div',{className:'band'},el('div',{className:'front'},c,el('i')),el('div',{className:'back'},el('i')));b.style.cssText=`width:${w+1}px;left:${i?w:0}px`;at.append(b);bands.push(b);at=b;}root.bands=bands;return root;}
+function pose(root,t){const e=t*t*(3-2*t),bend=75*Math.sin(Math.PI*t),spine=Math.min(0,-180*e+bend/2),each=Math.max(-180-spine,-bend)/(BAND-1);root.bands.forEach((b,i)=>{b.style.transform=`rotateY(${i?each:spine}deg)`;const d=Math.abs(Math.sin((spine+each*i)*Math.PI/180))*.3;b.shade??=b.querySelectorAll(':scope>div>i');b.shade[0].style.opacity=d;b.shade[1].style.opacity=d*.45;});root.style.opacity=t>.72?(1-t)/.28:1;}
+function turn(k){flip?.();const n=Math.max(0,Math.min(LAST,leaf+k));if(n===leaf)return;const P=document.querySelectorAll('.pg'),from=leaf,fwd=n>from;leaf=n;arrows();
+  if(matchMedia('(prefers-reduced-motion:reduce)').matches||!P.length){face();return;}
+  const r=sheet(P[fwd?from:n]);if(fwd)face();pose(r,fwd?0:1);P[0].parentNode.append(r);let id,t0;const end=()=>{cancelAnimationFrame(id);r.remove();flip=null;face();};flip=end;
+  const step=now=>{t0??=now;const t=Math.min(1,(now-t0)/TURN);if(t>=1)return end();pose(r,fwd?t:1-t);id=requestAnimationFrame(step);};id=requestAnimationFrame(step);}
+function book(s,L){const pg=(i,...kids)=>{const p=el('div',{className:'pg'+(i?'':' cover')+(i===leaf?' on':'')},...kids);p.inert=i!==leaf;return p;},b=el('div',{className:'bk'},pg(0,COVER.make(COVER.of(s.cover,s.id),s.title,s.name||who(s),L[0])),...L.map((u,i)=>pg(i+1,el('img',{src:u,alt:`${i+1}번째 장면`}),...(word(s,i)?[el('p',{textContent:word(s,i)})]:[]))));
+  b.onclick=e=>{const r=b.getBoundingClientRect();turn(e.clientX<r.left+r.width/3?-1:1);};return b;}
 // 큰 사진: 한 장이면 img, 4컷 동화면 c1~c4
 const parts=s=>s.kind==='story'?['c1','c2','c3','c4']:['img'],word=(s,i)=>s.words?.[i]||'';
 async function load(s){if(full.has(s.id))return full.get(s.id);const L=await Promise.all(parts(s).map(async k=>pic((await COL.doc(s.id).collection('full').doc(k).get()).data()?.img)));if(L.every(Boolean))full.set(s.id,L);return L;}
-async function show(id){const s=shots.find(x=>x.id===id);if(!s)return;open=id;$('#view').hidden=false;$('#view h3').textContent=`${who(s)} ${s.name||''} · ${s.title||''}`;arrows();$('#close').focus({preventScroll:true});
-  const st=s.kind==='story',put=L=>$('#view .pic').replaceChildren(st?el('div',{className:'book'},...L.map((u,i)=>el('figure',{},el('img',{src:u,alt:''}),el('figcaption',{textContent:`${i+1}. ${word(s,i)}`})))):el('img',{src:L[0],alt:''}));
+async function show(id){const s=shots.find(x=>x.id===id);if(!s)return;flip?.();if(open!==id)leaf=0;open=id;$('#view').hidden=false;$('#view h3').textContent=`${who(s)} ${s.name||''} · ${s.title||''}`;arrows();$('#close').focus({preventScroll:true});
+  const st=s.kind==='story',put=L=>$('#view .pic').replaceChildren(st?book(s,L):el('img',{src:L[0],alt:''}));
   if(full.has(id)){put(full.get(id));return;}
   if(st)$('#view .pic').replaceChildren(el('p',{textContent:'동화를 불러오고 있어요...'}));else put([pic(s.thumb)]);
   try{const L=await load(s);if(open===id)put(L.every(Boolean)?L:[...L].map(u=>u||pic(s.thumb)));}catch(e){console.warn(e);if(open===id&&st)$('#view .pic').replaceChildren(el('p',{textContent:'동화를 불러오지 못했어요. 닫고 다시 눌러 주세요.'}));}}
@@ -37,11 +56,11 @@ async function show(id){const s=shots.find(x=>x.id===id);if(!s)return;open=id;$(
 async function page(s,L){await document.fonts.load('60px Pop','가');const c=document.createElement('canvas'),g=c.getContext('2d'),w=960,h=540,m=60,top=170,row=h+84;c.width=m*3+w*2;c.height=top+row*2+30;g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.fillStyle='#25184f';g.textBaseline='middle';g.font='72px Pop';g.fillText(s.title||'',m,90);g.font='700 34px Pretendard,sans-serif';g.textAlign='right';g.fillText(`${who(s)} ${s.name||''}`,c.width-m,96);g.textAlign='left';
   for(const[k,u]of L.entries()){const i=new Image();i.src=u;await i.decode();const x=m+k%2*(w+m),y=top+(k>>1)*row,z=Math.max(w/i.width,h/i.height),sw=w/z,sh=h/z;g.drawImage(i,(i.width-sw)/2,(i.height-sh)/2,sw,sh,x,y,w,h);g.font='700 36px Pretendard,sans-serif';g.fillText(`${k+1}. ${word(s,k)}`,x,y+h+38,w);}
   return c.toDataURL('image/jpeg',.9);}
-function shut(){open=null;$('#view').hidden=true;}
+function shut(){flip?.();open=null;$('#view').hidden=true;}
 const move=k=>{const s=shown[arrows()+k];if(s)show(s.id);};
-$('#prev').onclick=()=>move(-1);$('#next').onclick=()=>move(1);$('#close').onclick=shut;$('#view').onclick=e=>{if(e.target===$('#view')||e.target.className==='pic')shut();};
+const go=k=>isBook()?turn(k):move(k);$('#prev').onclick=()=>go(-1);$('#next').onclick=()=>go(1);$('#pb').onclick=()=>move(-1);$('#nb').onclick=()=>move(1);$('#close').onclick=shut;$('#view').onclick=e=>{if(e.target===$('#view')||e.target.className==='pic')shut();};
 $('#save').onclick=async()=>{const s=shots.find(x=>x.id===open);if(!s)return;let L;try{L=await load(s);if(!L.every(Boolean))throw 0;}catch{alert('사진을 다 불러오지 못했어요. 조금 뒤에 다시 눌러 주세요.');return;}const d=when(s);el('a',{href:s.kind==='story'?await page(s,L):L[0],download:`${s.g}학년${s.c}반${s.n}번_${(s.name||'').replace(/[\\/:*?"<>|]/g,'')}_${two(d.getMonth()+1)}${two(d.getDate())}_${time(d).replace(':','')}.jpg`}).click();};
 $('#del').onclick=async()=>{const s=shots.find(x=>x.id===open);if(s&&confirm(`${who(s)} ${s.name||''} ${s.kind==='story'?'동화를':'사진을'} 지울까요? 되돌릴 수 없어요.`)){const n=shown[arrows()+1]||shown[arrows()-1];if(await erase([s]))n?show(n.id):shut();}};
 // 작은 그림과 큰 사진을 함께 지운다
 async function erase(L){try{for(let i=0;i<L.length;i+=80){const b=db.batch();for(const s of L.slice(i,i+80)){for(const k of parts(s))b.delete(COL.doc(s.id).collection('full').doc(k));b.delete(COL.doc(s.id));full.delete(s.id);}await b.commit();}return true;}catch(e){alert(`지우지 못했어요 (${e.code||e.message})`);return false;}}
-addEventListener('keydown',e=>{if(!open)return;if(e.key==='Escape')shut();if(e.key==='ArrowLeft')move(-1);if(e.key==='ArrowRight')move(1);});
+addEventListener('keydown',e=>{if(!open)return;if(e.key==='Escape')shut();if(e.key==='ArrowLeft')go(-1);if(e.key==='ArrowRight')go(1);});

@@ -154,18 +154,25 @@ function shoot(){if(mclose||busy)return;const u=W.photo(1200,Math.round(1200*W.c
 // 누구인지는 작품을 새로 시작하면 지워진다(같은 컴퓨터를 다음 반 친구가 쓰므로)
 const WHO=new WeakMap(),LIM={g:6,c:20,n:50};
 // imgs 가 한 장이면 사진, 네 장이면 4컷 동화(컷마다 짧은 글을 쓸 수 있고 비워도 된다)
-function sendForm(imgs){const id=newId(),wk=work,many=imgs.length>1,w=WHO.get(wk)||{title:/^나의 (세상|박물관|동화)$/.test(wk.name)?'':wk.name};WHO.set(wk,w);
+function sendForm(imgs,id=newId()){const wk=work,many=imgs.length>1,w=WHO.get(wk)||{title:/^나의 (세상|박물관|동화)$/.test(wk.name)?'':wk.name};WHO.set(wk,w);
   const pic=many?`<div class="four">${imgs.map((u,i)=>`<div><div class="cut" style="background-image:url(${u})"><u>${i+1}</u></div><input class="inp" data-s="${i}" maxlength="25" autocomplete="off" aria-label="${i+1}번째 컷 이야기" placeholder="이야기 (안 써도 돼요)" value="${esc(w['s'+i]||'')}"></div>`).join('')}</div>`:`<img class="shotimg" src="${imgs[0]}" alt="보낼 사진">`;
-  modal(`<h2>${many?'내 동화를 선생님께 보내기':'선생님께 보내기'}</h2><div class="snd">${pic}<div class="who">${[['g','학년'],['c','반'],['n','번']].map(([k,t])=>`<label><input class="inp" data-w="${k}" inputmode="numeric" maxlength="2" autocomplete="off" value="${esc(w[k]||'')}">${t}</label>`).join('')}${[['name','이름',10],['title','제목',20]].map(([k,t,x])=>`<label class="wd">${t}<input class="inp" data-w="${k}" maxlength="${x}" autocomplete="off" value="${esc(w[k]||'')}"></label>`).join('')}</div></div><p class="msg" role="status">${many?'학년부터 제목까지':'빈칸을'} 모두 채워요</p><div class="bt"><button data-x>그만두기</button><button class="ok">${I.send}보내기</button></div>`,m=>{
+  modal(`<h2>${many?'내 동화를 선생님께 보내기':'선생님께 보내기'}</h2><div class="snd">${pic}<div class="who">${[['g','학년'],['c','반'],['n','번']].map(([k,t])=>`<label><input class="inp" data-w="${k}" inputmode="numeric" maxlength="2" autocomplete="off" value="${esc(w[k]||'')}">${t}</label>`).join('')}${[['name','이름',10],['title','제목',20]].map(([k,t,x])=>`<label class="wd">${t}<input class="inp" data-w="${k}" maxlength="${x}" autocomplete="off" value="${esc(w[k]||'')}"></label>`).join('')}</div></div><p class="msg" role="status">${many?'학년부터 제목까지':'빈칸을'} 모두 채워요</p><div class="bt"><button data-x>그만두기</button><button class="ok">${many?'표지 고르기'+I.r:I.send+'보내기'}</button></div>`,m=>{
     if(many)m.firstChild.classList.add('wide');
-    const Q=[...m.querySelectorAll('[data-w]')],S=[...m.querySelectorAll('[data-s]')],A=[...S,...Q],ok=m.querySelector('.ok'),no=m.querySelector('[data-x]'),msg=m.querySelector('.msg'),t0=msg.textContent,say=(t,bad)=>{msg.textContent=t;msg.classList.toggle('no',!!bad);};let on=false;
-    m.onpointerdown=null;no.onclick=()=>{if(!on)mclose();};
-    const go=async()=>{if(on)return;const v={};for(const q of Q){const k=q.dataset.w;if(!LIM[k]){const x=q.value.trim();if(!x){say(k==='name'?'이름을 써요':'작품 제목을 써요',1);q.focus();return;}v[k]=x;continue;}const x=+q.value;if(!(x>=1&&x<=LIM[k])){say({g:'학년을 1부터 6까지 숫자로 써요',c:'몇 반인지 숫자로 써요',n:'몇 번인지 숫자로 써요'}[k],1);q.focus();q.select();return;}v[k]=x;}
-      on=true;const close=mclose;mclose=()=>{};ok.disabled=no.disabled=true;A.forEach(q=>q.disabled=true);say('보내고 있어요...');
-      try{await sendPhoto({id,...v,imgs,words:S.map(q=>q.value.trim())});mclose=close;mclose();modal(`<h2>선생님께 보냈어요!</h2><p>${v.g}학년 ${v.c}반 ${v.n}번 ${esc(v.name)}, 「${esc(v.title)}」 ${many?'동화가':'사진이'} 잘 도착했어요.</p><div class="bt"><button class="ok" data-x>좋아요</button></div>`);}
-      catch(e){console.warn(e);mclose=close;on=false;ok.disabled=no.disabled=false;A.forEach(q=>q.disabled=false);say('보내지 못했어요. 보내기를 한 번 더 눌러 봐요',1);}};
+    const Q=[...m.querySelectorAll('[data-w]')],S=[...m.querySelectorAll('[data-s]')],A=[...S,...Q],ok=m.querySelector('.ok'),no=m.querySelector('[data-x]'),msg=m.querySelector('.msg'),t0=msg.textContent,say=(t,bad)=>{msg.textContent=t;msg.classList.toggle('no',!!bad);};
+    m.onpointerdown=null;
+    const go=()=>{const v={};for(const q of Q){const k=q.dataset.w;if(!LIM[k]){const x=q.value.trim();if(!x){say(k==='name'?'이름을 써요':'작품 제목을 써요',1);q.focus();return;}v[k]=x;continue;}const x=+q.value;if(!(x>=1&&x<=LIM[k])){say({g:'학년을 1부터 6까지 숫자로 써요',c:'몇 반인지 숫자로 써요',n:'몇 번인지 숫자로 써요'}[k],1);q.focus();q.select();return;}v[k]=x;}
+      const d={id,...v,imgs,words:S.map(q=>q.value.trim())};many?pickCover(d,w):deliver(d,[ok,no,...A],say);};
     A.forEach((q,i)=>{q.oninput=()=>{const k=q.dataset.w;if(LIM[k])q.value=q.value.replace(/\D/g,'');w[k||'s'+q.dataset.s]=q.value;say(t0);};q.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();A[i+1]?A[i+1].focus():go();}};});ok.onclick=go;});}
+// 보내는 동안에는 창이 닫히지 않고, 실패하면 그대로 다시 누를 수 있다
+async function deliver(d,lock,say){const close=mclose,many=d.imgs.length>1;mclose=()=>{};lock.forEach(q=>q.disabled=true);say('보내고 있어요...');
+  try{await sendPhoto(d);mclose=close;mclose();modal(`<h2>선생님께 보냈어요!</h2><p>${d.g}학년 ${d.c}반 ${d.n}번 ${esc(d.name)}, 「${esc(d.title)}」 ${many?'동화가':'사진이'} 잘 도착했어요.</p><div class="bt"><button class="ok" data-x>좋아요</button></div>`);}
+  catch(e){console.warn(e);mclose=close;lock.forEach(q=>q.disabled=false);say('보내지 못했어요. 보내기를 한 번 더 눌러 봐요',1);}}
 // ---------- 4컷 동화 ----------
+// 제목과 이름이 들어간 표지 네 가지를 보고 하나를 고른다(고른 것은 다시 열어도 남는다)
+function pickCover(d,w){w.cover??='A';modal(`<h2>동화책 표지를 골라요</h2><div class="covs"></div><p class="msg" role="status">마음에 드는 표지를 눌러요</p><div class="bt"><button data-b>뒤로</button><button class="ok">${I.send}보내기</button></div>`,m=>{
+  m.firstChild.classList.add('wide');const box=m.querySelector('.covs'),msg=m.querySelector('.msg'),ok=m.querySelector('.ok'),back=m.querySelector('[data-b]');
+  const B=COVER.LIST.map(([k,t])=>{const b=el(`<button class="cov" aria-label="${t} 표지"></button>`);b.append(COVER.make(k,d.title,d.name,d.imgs[0]));b.onclick=()=>{w.cover=k;mark();};box.append(b);return b;}),mark=()=>B.forEach((b,i)=>b.setAttribute('aria-pressed',COVER.LIST[i][0]===w.cover));mark();
+  m.onpointerdown=null;back.onclick=()=>{mclose();sendForm(d.imgs,d.id);};ok.onclick=()=>deliver({...d,cover:w.cover},[ok,back,...B],(t,bad)=>{msg.textContent=t;msg.classList.toggle('no',!!bad);});});}
 // 컷마다 찍은 사진은 work.shots 에 장면 표(sid)로 넣는다. 되돌리기로 장면이 바뀌어도 사진은 남는다
 const CUT=['처음','그런데','그래서','끝'],shotOf=s=>s&&(work.shots??={})[s.sid],allShot=()=>work.scenes.length===4&&work.scenes.every(shotOf),story4=()=>sendForm(work.scenes.map(shotOf));
 function cutBar(){const n=el('<div id="cuts" aria-label="네 컷"></div>');for(let i=0;i<4;i++){const s=work.scenes[i],u=shotOf(s),b=el(`<button class="cut ${s&&i===cur?'on':''} ${u?'':'no'}" aria-label="${i+1}번째 컷" ${u?`style="background-image:url(${u})"`:''}><u>${i+1}</u>${u?'':s?(i===cur?'찍을 차례':'아직 안 찍었어요'):'빈칸'}</button>`);b.onclick=()=>s?toShot(i):blank();n.append(b);}return n;}
