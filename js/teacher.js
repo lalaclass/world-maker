@@ -2,27 +2,33 @@
 firebase.initializeApp({apiKey:'AIzaSyAhg3BDuDCz-AfRtS87De1hv8gfZgzmCv8',authDomain:'turtle-coding.firebaseapp.com',projectId:'turtle-coding',appId:'1:198857698614:web:d9efa609440752a848d797'});
 const auth=firebase.auth(),db=firebase.firestore(),COL=db.collection('worldshots'),$=q=>document.querySelector(q),STEP=150;
 const el=(tag,o={},...kids)=>{const e=Object.assign(document.createElement(tag),o);e.append(...kids);return e;};
-const pic=u=>typeof u==='string'&&/^data:image\/jpeg;base64,/.test(u)?u:'';
-let shots=[],shown=[],kind='photo',g=0,c=0,max=STEP,stop=null,open=null;const full=new Map();
+const pic=u=>typeof u==='string'&&/^(data:image\/jpeg;base64,|samples\/[\w-]+\.webp$)/.test(u)?u:'';
+let shots=[],shown=[],kind='photo',g=0,c=0,max=STEP,stop=null,open=null,best=[],stopBest=null;const full=new Map();
+// 추천 작품 = 옮겨 온 학생 작품(best) + 사이트에 들어 있는 작품(SAMPLES). 둘 다 지우기가 안 된다
+const find=id=>best.find(s=>s.id===id)||shots.find(s=>s.id===id)||SAMPLES.find(s=>s.id===id),label=s=>s.best?`${s.g}학년 ${s.name||''}`:`${who(s)} ${s.name||''}`;
 const who=s=>`${s.g}학년 ${s.c}반 ${s.n}번`,when=s=>s.at?.toDate?.()||new Date(),two=n=>String(n).padStart(2,'0'),time=d=>`${two(d.getHours())}:${two(d.getMinutes())}`;
 const day=d=>`${d.getFullYear()}년 ${d.getMonth()+1}월 ${d.getDate()}일 ${'일월화수목금토'[d.getDay()]}요일`;
 $('#login').onsubmit=async e=>{e.preventDefault();$('#err').textContent='';try{await auth.signInWithEmailAndPassword($('#user').value.trim()+'@turtle-coding.local',$('#pw').value);$('#pw').value='';}catch{$('#err').textContent='로그인하지 못했어요. 이름과 비밀번호를 확인해 주세요.';}};
 $('#out').onclick=()=>auth.signOut();
-auth.onAuthStateChanged(u=>{$('#login').hidden=!!u;$('main').hidden=$('#out').hidden=!u;stop?.();stop=null;shots=[];full.clear();shut();if(u)watch();});
+auth.onAuthStateChanged(u=>{$('#login').hidden=!!u;$('main').hidden=$('#out').hidden=!u;stop?.();stopBest?.();stop=stopBest=null;shots=[];best=[];full.clear();shut();if(u){watch();watchBest();}});
 // 켜 두면 새로 보낸 사진이 저절로 나타난다
-function watch(){stop?.();stop=COL.orderBy('at','desc').limit(max).onSnapshot(q=>{shots=q.docs.map(d=>({id:d.id,...d.data({serverTimestamps:'estimate'})}));draw();if(open&&!shots.some(s=>s.id===open))shut();},e=>{$('#list').replaceChildren(el('p',{className:'empty',textContent:`사진을 불러오지 못했어요 (${e.code}). F5를 눌러 주세요.`}));});}
+function watch(){stop?.();stop=COL.orderBy('at','desc').limit(max).onSnapshot(q=>{shots=q.docs.map(d=>({id:d.id,...d.data({serverTimestamps:'estimate'})}));draw();if(open&&!find(open))shut();},e=>{$('#list').replaceChildren(el('p',{className:'empty',textContent:`사진을 불러오지 못했어요 (${e.code}). F5를 눌러 주세요.`}));});}
+function watchBest(){stopBest=COL.where('best','==',true).onSnapshot(q=>{best=q.docs.map(d=>({id:d.id,...d.data({serverTimestamps:'estimate'})})).sort((a,b)=>when(b)-when(a));draw();if(open&&!find(open))shut();},e=>console.warn(e));}
 function chips(name,list,now,set){const all=[0,...list].map(v=>{const b=el('button',{textContent:v?v+name:'전체',className:v===now?'on':''});b.onclick=()=>{set(v);draw();};return b;});return[el('b',{textContent:name}),...all,el('i')];}
 const uniq=a=>[...new Set(a)].sort((x,y)=>x-y);
 function draw(){
-  const mine=shots.filter(s=>(s.kind||'photo')===kind),num=k=>shots.filter(s=>(s.kind||'photo')===k).length,tab=(k,n)=>{const b=el('button',{textContent:`${n} ${num(k)}`,className:k===kind?'on':''});b.onclick=()=>{kind=k;g=c=0;draw();};return b;};
-  if(g&&!mine.some(s=>s.g===g))g=c=0;const inG=mine.filter(s=>!g||s.g===g);if(c&&!inG.some(s=>s.c===c))c=0;shown=inG.filter(s=>!c||s.c===c);
-  for(const id of picked)if(!shown.some(s=>s.id===id))picked.delete(id);if(!shown.length)picking=false;
-  $('#bar').replaceChildren(tab('photo','사진'),tab('story','4컷 동화'),el('i'),...(mine.length?[...chips('학년',uniq(mine.map(s=>s.g)),g,v=>{g=v;c=0;}),...chips('반',uniq(inG.map(s=>s.c)),c,v=>c=v),el('span',{id:'sel',className:'end'})]:[]));if(mine.length)selBar();$('#list').classList.toggle('picking',picking);
-  const days=new Map();for(const s of shown){const k=day(when(s));days.has(k)?days.get(k).push(s):days.set(k,[s]);}
-  $('#list').replaceChildren(...(shown.length?[...days].flatMap(([k,L])=>[el('h2',{},k+' ',el('small',{textContent:L.length+'개'})),el('div',{className:'gal'},...L.map(s=>{const b=el('button',{className:'t'},s.kind==='story'?el('div',{className:'cv'},front(s)):el('img',{src:pic(s.thumb),alt:''}),el('span',{},`${who(s)} ${s.name||''}`,el('small',{textContent:time(when(s))})),el('em',{textContent:s.title||''}));b.append(el('i',{className:'ck'}));if(picking)b.ariaPressed=String(picked.has(s.id));b.onclick=()=>{if(!picking)return show(s.id);picked.has(s.id)?picked.delete(s.id):picked.add(s.id);b.ariaPressed=String(picked.has(s.id));selBar();};return b;}))]):[el('p',{className:'empty',textContent:`아직 받은 ${kind==='story'?'동화가':'사진이'} 없어요. 학생이 보내면 여기에 저절로 나타나요.`})]));
-  $('#more').hidden=shots.length<max;
+  const isBest=kind==='best',plain=shots.filter(s=>!s.best),mine=isBest?[]:plain.filter(s=>(s.kind||'photo')===kind),num=k=>k==='best'?best.length+SAMPLES.length:plain.filter(s=>(s.kind||'photo')===k).length,tab=(k,n)=>{const b=el('button',{textContent:`${n} ${num(k)}`,className:k===kind?'on':''});b.onclick=()=>{kind=k;g=c=0;draw();};return b;};
+  if(g&&!mine.some(s=>s.g===g))g=c=0;const inG=mine.filter(s=>!g||s.g===g);if(c&&!inG.some(s=>s.c===c))c=0;shown=isBest?[...best,...SAMPLES]:inG.filter(s=>!c||s.c===c);
+  for(const id of picked)if(!shown.some(s=>s.id===id))picked.delete(id);if(!shown.length||isBest)picking=false;
+  $('#bar').replaceChildren(tab('photo','사진'),tab('story','4컷 동화'),tab('best','추천 작품'),el('i'),...(mine.length?[...chips('학년',uniq(mine.map(s=>s.g)),g,v=>{g=v;c=0;}),...chips('반',uniq(inG.map(s=>s.c)),c,v=>c=v),el('span',{id:'sel',className:'end'})]:[]));if(mine.length)selBar();$('#list').classList.toggle('picking',picking);
+  const days=new Map();if(!isBest)for(const s of shown){const k=day(when(s));days.has(k)?days.get(k).push(s):days.set(k,[s]);}
+  if(isBest){const part=(t,L,none)=>[el('h2',{},t+' ',el('small',{textContent:L.length+'개'})),L.length?el('div',{className:'gal'},...L.map(card)):el('p',{className:'hint',textContent:none})];
+    $('#list').replaceChildren(...part('우리 학생 작품',best,"아직 없어요. 잘한 작품을 열고 '추천 작품으로 옮기기'를 누르면 여기로 와요."),...part('기본 작품',SAMPLES));}
+  else $('#list').replaceChildren(...(shown.length?[...days].flatMap(([k,L])=>[el('h2',{},k+' ',el('small',{textContent:L.length+'개'})),el('div',{className:'gal'},...L.map(card))]):[el('p',{className:'empty',textContent:`아직 받은 ${kind==='story'?'동화가':'사진이'} 없어요. 학생이 보내면 여기에 저절로 나타나요.`})]));
+  $('#more').hidden=isBest||shots.length<max;
   if(open)arrows();
 }
+const card=s=>{const b=el('button',{className:'t'},s.kind==='story'?el('div',{className:'cv'},front(s)):el('img',{src:pic(s.thumb),alt:''}),el('span',{},label(s),...(s.best?[]:[el('small',{textContent:time(when(s))})])),el('em',{textContent:s.title||''}));b.append(el('i',{className:'ck'}));if(picking)b.ariaPressed=String(picked.has(s.id));b.onclick=()=>{if(!picking)return show(s.id);picked.has(s.id)?picked.delete(s.id):picked.add(s.id);b.ariaPressed=String(picked.has(s.id));selBar();};return b;};
 // 지우기 두 가지: 골라서 지우기(켜면 카드를 눌러 고른 것만)와 지금 보이는 것 모두 지우기
 let picking=false;const picked=new Set();
 function selBar(){const btn=(t,f,o={})=>{const b=el('button',{textContent:t,...o});b.onclick=f;return b;},n=picked.size,all=n===shown.length,noun=kind==='story'?'동화':'사진';
@@ -37,9 +43,9 @@ function front(s){const u=pic(s.thumb),c=COVER.make(COVER.of(s.cover,s.id),s.tit
   return c;}
 $('#more').onclick=()=>{max+=STEP;watch();};
 // 사진은 화살표로 다음 사진, 동화는 화살표로 책장을 넘기고 아래 단추로 다음 동화
-let leaf=0;const LAST=4,isBook=()=>shots.find(s=>s.id===open)?.kind==='story';
+let leaf=0;const LAST=4,isBook=()=>find(open)?.kind==='story';
 function arrows(){const i=shown.findIndex(s=>s.id===open),st=isBook(),a=i<=0,z=i<0||i>=shown.length-1;$('#prev').disabled=st?leaf<=0:a;$('#next').disabled=st?leaf>=LAST:z;$('#prev').ariaLabel=st?'앞 장':'앞 사진';$('#next').ariaLabel=st?'다음 장':'다음 사진';
-  $('#pb').hidden=$('#nb').hidden=$('#pg').hidden=!st;$('#pb').disabled=a;$('#nb').disabled=z;$('#pg').textContent=leaf?`${leaf} / ${LAST}`:'표지';return i;}
+  $('#pb').hidden=$('#nb').hidden=$('#pg').hidden=!st;$('#pb').disabled=a;$('#nb').disabled=z;const s=find(open);$('#best').hidden=!s||!!s.fixed;$('#best').textContent=s?.best?'추천 작품에서 빼기':'추천 작품으로 옮기기';$('#del').hidden=!s||!!s.best;$('#pg').textContent=leaf?`${leaf} / ${LAST}`:'표지';return i;}
 const face=()=>document.querySelectorAll('.pg').forEach((p,i)=>{p.classList.toggle('on',i===leaf);p.inert=i!==leaf;});
 // 책장 넘기기: 종이를 세로 띠 28개로 나누어 바깥쪽 끝부터 휘어지며 넘어간다 (t 0→1)
 const BAND=28,TURN=1500;let flip=null;
@@ -53,21 +59,22 @@ function book(s,L){const pg=(i,...kids)=>{const p=el('div',{className:'pg'+(i?''
   b.onclick=e=>{const r=b.getBoundingClientRect();turn(e.clientX<r.left+r.width/3?-1:1);};return b;}
 // 큰 사진: 한 장이면 img, 4컷 동화면 c1~c4
 const parts=s=>s.kind==='story'?['c1','c2','c3','c4']:['img'],word=(s,i)=>s.words?.[i]||'';
-async function load(s){if(full.has(s.id))return full.get(s.id);const L=await Promise.all(parts(s).map(async k=>pic((await COL.doc(s.id).collection('full').doc(k).get()).data()?.img)));if(L.every(Boolean))full.set(s.id,L);return L;}
-async function show(id){const s=shots.find(x=>x.id===id);if(!s)return;flip?.();if(open!==id)leaf=0;open=id;$('#view').hidden=false;$('#view h3').textContent=`${who(s)} ${s.name||''} · ${s.title||''}`;arrows();$('#close').focus({preventScroll:true});
+async function load(s){if(s.imgs)return s.imgs;if(full.has(s.id))return full.get(s.id);const L=await Promise.all(parts(s).map(async k=>pic((await COL.doc(s.id).collection('full').doc(k).get()).data()?.img)));if(L.every(Boolean))full.set(s.id,L);return L;}
+async function show(id){const s=find(id);if(!s)return;flip?.();if(open!==id)leaf=0;open=id;$('#view').hidden=false;$('#view h3').textContent=`${label(s)} · ${s.title||''}`;arrows();$('#close').focus({preventScroll:true});
   const st=s.kind==='story',put=L=>$('#view .pic').replaceChildren(st?book(s,L):el('img',{src:L[0],alt:''}));
   if(full.has(id)){put(full.get(id));return;}
   if(st)$('#view .pic').replaceChildren(el('p',{textContent:'동화를 불러오고 있어요...'}));else put([pic(s.thumb)]);
   try{const L=await load(s);if(open===id)put(L.every(Boolean)?L:[...L].map(u=>u||pic(s.thumb)));}catch(e){console.warn(e);if(open===id&&st)$('#view .pic').replaceChildren(el('p',{textContent:'동화를 불러오지 못했어요. 닫고 다시 눌러 주세요.'}));}}
 // 4컷 동화를 제목·이름·이야기까지 넣어 한 장으로 만든다
-async function page(s,L){await document.fonts.load('60px Pop','가');const c=document.createElement('canvas'),g=c.getContext('2d'),w=960,h=540,m=60,top=170,row=h+84;c.width=m*3+w*2;c.height=top+row*2+30;g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.fillStyle='#25184f';g.textBaseline='middle';g.font='72px Pop';g.fillText(s.title||'',m,90);g.font='700 34px Pretendard,sans-serif';g.textAlign='right';g.fillText(`${who(s)} ${s.name||''}`,c.width-m,96);g.textAlign='left';
+async function page(s,L){await document.fonts.load('60px Pop','가');const c=document.createElement('canvas'),g=c.getContext('2d'),w=960,h=540,m=60,top=170,row=h+84;c.width=m*3+w*2;c.height=top+row*2+30;g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.fillStyle='#25184f';g.textBaseline='middle';g.font='72px Pop';g.fillText(s.title||'',m,90);g.font='700 34px Pretendard,sans-serif';g.textAlign='right';g.fillText(label(s),c.width-m,96);g.textAlign='left';
   for(const[k,u]of L.entries()){const i=new Image();i.src=u;await i.decode();const x=m+k%2*(w+m),y=top+(k>>1)*row,z=Math.max(w/i.width,h/i.height),sw=w/z,sh=h/z;g.drawImage(i,(i.width-sw)/2,(i.height-sh)/2,sw,sh,x,y,w,h);g.font='700 36px Pretendard,sans-serif';g.fillText(`${k+1}. ${word(s,k)}`,x,y+h+38,w);}
   return c.toDataURL('image/jpeg',.9);}
 function shut(){flip?.();open=null;$('#view').hidden=true;}
 const move=k=>{const s=shown[arrows()+k];if(s)show(s.id);};
 const go=k=>isBook()?turn(k):move(k);$('#prev').onclick=()=>go(-1);$('#next').onclick=()=>go(1);$('#pb').onclick=()=>move(-1);$('#nb').onclick=()=>move(1);$('#close').onclick=shut;$('#view').onclick=e=>{if(e.target===$('#view')||e.target.className==='pic')shut();};
-$('#save').onclick=async()=>{const s=shots.find(x=>x.id===open);if(!s)return;let L;try{L=await load(s);if(!L.every(Boolean))throw 0;}catch{alert('사진을 다 불러오지 못했어요. 조금 뒤에 다시 눌러 주세요.');return;}const d=when(s);el('a',{href:s.kind==='story'?await page(s,L):L[0],download:`${s.g}학년${s.c}반${s.n}번_${(s.name||'').replace(/[\\/:*?"<>|]/g,'')}_${two(d.getMonth()+1)}${two(d.getDate())}_${time(d).replace(':','')}.jpg`}).click();};
-$('#del').onclick=async()=>{const s=shots.find(x=>x.id===open);if(s&&confirm(`${who(s)} ${s.name||''} ${s.kind==='story'?'동화를':'사진을'} 지울까요? 되돌릴 수 없어요.`)){const n=shown[arrows()+1]||shown[arrows()-1];if(await erase([s]))n?show(n.id):shut();}};
+$('#save').onclick=async()=>{const s=find(open);if(!s)return;let L;try{L=await load(s);if(!L.every(Boolean))throw 0;}catch{alert('사진을 다 불러오지 못했어요. 조금 뒤에 다시 눌러 주세요.');return;}const d=when(s);el('a',{href:s.kind==='story'?await page(s,L):L[0],download:s.best?`추천작품_${(s.title||'').replace(/[\\/:*?"<>|]/g,'')}.jpg`:`${s.g}학년${s.c}반${s.n}번_${(s.name||'').replace(/[\\/:*?"<>|]/g,'')}_${two(d.getMonth()+1)}${two(d.getDate())}_${time(d).replace(':','')}.jpg`}).click();};
+$('#best').onclick=async()=>{const s=find(open);if(!s||s.fixed)return;$('#best').disabled=true;try{await COL.doc(s.id).update({best:!s.best});}catch(e){alert(`옮기지 못했어요 (${e.code||e.message})`);}$('#best').disabled=false;};
+$('#del').onclick=async()=>{const s=find(open);if(s&&!s.best&&confirm(`${who(s)} ${s.name||''} ${s.kind==='story'?'동화를':'사진을'} 지울까요? 되돌릴 수 없어요.`)){const n=shown[arrows()+1]||shown[arrows()-1];if(await erase([s]))n?show(n.id):shut();}};
 // 작은 그림과 큰 사진을 함께 지운다
-async function erase(L){try{for(let i=0;i<L.length;i+=80){const b=db.batch();for(const s of L.slice(i,i+80)){for(const k of parts(s))b.delete(COL.doc(s.id).collection('full').doc(k));b.delete(COL.doc(s.id));full.delete(s.id);}await b.commit();}return true;}catch(e){alert(`지우지 못했어요 (${e.code||e.message})`);return false;}}
+async function erase(L){L=L.filter(s=>!s.best&&!find(s.id)?.best);try{for(let i=0;i<L.length;i+=80){const b=db.batch();for(const s of L.slice(i,i+80)){for(const k of parts(s))b.delete(COL.doc(s.id).collection('full').doc(k));b.delete(COL.doc(s.id));full.delete(s.id);}await b.commit();}return true;}catch(e){alert(`지우지 못했어요 (${e.code||e.message})`);return false;}}
 addEventListener('keydown',e=>{if(!open)return;if(e.key==='Escape')shut();if(e.key==='ArrowLeft')go(-1);if(e.key==='ArrowRight')go(1);});
