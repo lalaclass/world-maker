@@ -474,6 +474,36 @@
 "y": 1.2
 },
 {
+"k": "puffer",
+"c": "sea",
+"ko": "복어",
+"h": 0.85,
+"y": 1.1,
+"a": [
+"swim",
+"swimfast",
+"puff",
+"dance"
+],
+"src": "tripo"
+},
+{
+"k": "crab",
+"c": "sea",
+"ko": "꽃게",
+"h": 0.8,
+"a": [
+"idle",
+"walk",
+"run",
+"jump",
+"dance",
+"wave",
+"clap"
+],
+"src": "tripo"
+},
+{
 "k": "submarine",
 "c": "sea",
 "ko": "잠수함",
@@ -493,6 +523,23 @@
 "h": 1.4,
 "a": [],
 "src": "tripo"
+},
+{
+"k": "starfish",
+"c": "sea",
+"ko": "불가사리",
+"h": 0.2,
+"a": []
+},
+{
+"k": "clam",
+"c": "sea",
+"ko": "진주조개",
+"h": 1.0,
+"a": [
+"idle",
+"open"
+]
 },
 {
 "k": "king",
@@ -655,6 +702,28 @@
 "src": "tripo"
 },
 {
+"k": "diver",
+"c": "people",
+"ko": "잠수부",
+"h": 1.85,
+"a": [
+"swim",
+"swimfast",
+"idle",
+"walk",
+"run",
+"jump",
+"wave",
+"dance",
+"bow",
+"clap",
+"cheer",
+"sit",
+"lie"
+],
+"src": "tripo"
+},
+{
 "k": "knight",
 "c": "people",
 "ko": "기사",
@@ -715,28 +784,6 @@
 ],
 "src": "xGYmeDpfTu",
 "title": "Ninja"
-},
-{
-"k": "diver",
-"c": "people",
-"ko": "잠수부",
-"h": 1.85,
-"a": [
-"swim",
-"swimfast",
-"idle",
-"walk",
-"run",
-"jump",
-"wave",
-"dance",
-"bow",
-"clap",
-"cheer",
-"sit",
-"lie"
-],
-"src": "tripo"
 },
 {
 "k": "tree",
@@ -815,6 +862,14 @@
 "src": "tripo"
 },
 {
+"k": "mushroom",
+"c": "nature",
+"ko": "버섯",
+"h": 1,
+"a": [],
+"src": "tripo"
+},
+{
 "k": "cloud",
 "c": "nature",
 "ko": "구름",
@@ -823,6 +878,14 @@
 "src": "P1cMV8qtN2",
 "title": "Cloud",
 "y": 5
+},
+{
+"k": "rainbow",
+"c": "nature",
+"ko": "무지개",
+"h": 4,
+"a": [],
+"src": "tripo"
 },
 {
 "k": "rocket",
@@ -1112,6 +1175,30 @@
 ],
 "src": "ceRHrn8HHE",
 "title": "Yeti"
+},
+{
+"k": "igloo",
+"c": "winter",
+"ko": "이글루",
+"h": 2,
+"a": [],
+"src": "tripo"
+},
+{
+"k": "candycane",
+"c": "winter",
+"ko": "지팡이 사탕",
+"h": 2.2,
+"a": [],
+"src": "tripo"
+},
+{
+"k": "giftsack",
+"c": "winter",
+"ko": "선물 보따리",
+"h": 1.5,
+"a": [],
+"src": "tripo"
 },
 {
 "k": "house",
@@ -1544,13 +1631,6 @@
 "k": "carpet",
 "c": "museum",
 "ko": "빨간 카펫",
-"h": 1,
-"a": []
-},
-{
-"k": "spot",
-"c": "museum",
-"ko": "조명",
 "h": 1,
 "a": []
 },
