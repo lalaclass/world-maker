@@ -208,7 +208,7 @@ const BOOK=[['grass','left:14.895%;top:45.700%;width:14.579%;height:47.666%','le
 ['space','left:57.263%;top:42.998%;width:13.579%;height:46.929%','left:0.000%;top:0.000%;width:100.000%;height:72.775%;--bs:736.434% 292.806%;--bp:66.261% 65.299%','left:10.078%;top:83.246%;width:71.318%;height:16.754%;--bs:1032.609% 1271.875%;--bp:64.918% 89.067%','#c79bff'],
 ['snow','left:70.632%;top:45.455%;width:15.368%;height:48.403%','left:0.000%;top:0.000%;width:100.000%;height:74.619%;--bs:650.685% 276.871%;--bp:83.458% 71.154%','left:8.219%;top:79.695%;width:64.384%;height:20.305%;--bs:1010.638% 1017.500%;--bp:79.790% 93.188%','#d9f1ff']];
 function home(){
-  const h=$('#home');h.innerHTML=`<div class="hs"><h1 class="sr">${STORY?'4컷 동화 만들기':'3D 세상 만들기'}</h1>${(STORY?BOOK:DOORS).map(([k,a,b,c,g])=>`<button data-p="${k}" aria-label="${PLACES[k]}" style="${a};--g:${g}"><i style="${b}"><u></u></i><s style="${c}"></s></button>`).join('')}</div><footer>제작 : 김정이 선생님 · © 2026 Lala AI Class · <a href="teacher.html">선생님 페이지</a></footer>`;
+  const h=$('#home');h.innerHTML=`<div class="hs"><h1 class="sr">${STORY?'4컷 동화 만들기':'3D 세상 만들기'}</h1>${(STORY?BOOK:DOORS).map(([k,a,b,c,g])=>`<button data-p="${k}" aria-label="${PLACES[k]}" style="${a};--g:${g}"><i style="${b}"><u></u></i><s style="${c}"></s></button>`).join('')}</div><footer><span class="made">제작 : 김정이 선생님 💕 · © 2026 LALA CLASS</span> · <a href="teacher.html">선생님 페이지</a></footer>`;
   delete h.dataset.go;
   // 문을 누르면 그 문이 켜진 채로 세상을 준비하고, 다 되면 첫 화면이 스르르 걷힌다. 오래 걸리면 먼저 걷고 불러오는 중이라고 알린다
   h.querySelectorAll('[data-p]').forEach(b=>b.onclick=async()=>{if(h.dataset.go)return;h.dataset.go=1;b.classList.add('on');
