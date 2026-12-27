@@ -48,7 +48,7 @@
 [
 "thing",
 "물건",
-"sofa"
+"chestsea"
 ],
 [
 "museum",
@@ -1437,29 +1437,25 @@
 "k": "pizza",
 "c": "thing",
 "ko": "피자",
-"h": 0.3,
+"h": 0.19,
 "a": [],
-"src": "XmmG0uImLL",
-"title": "Pizza",
-"w": 1.6
+"src": "tripo"
 },
 {
-"k": "bed",
+"k": "burger",
 "c": "thing",
-"ko": "침대",
-"h": 1.0,
+"ko": "햄버거",
+"h": 0.9,
 "a": [],
-"src": "ianC28eMOF",
-"title": "Bed Single"
+"src": "tripo"
 },
 {
-"k": "sofa",
+"k": "chicken",
 "c": "thing",
-"ko": "소파",
-"h": 1.0,
+"ko": "치킨",
+"h": 0.75,
 "a": [],
-"src": "lmePppSu8a",
-"title": "Sofa"
+"src": "tripo"
 },
 {
 "k": "chair",
