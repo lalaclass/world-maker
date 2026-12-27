@@ -1250,10 +1250,9 @@
 "k": "castle",
 "c": "house",
 "ko": "뾰족 성",
-"h": 7.0,
+"h": 7.6,
 "a": [],
-"src": "CE2Mn7lh6A",
-"title": "Temple"
+"src": "tools/castleprop.py"
 },
 {
 "k": "fort",

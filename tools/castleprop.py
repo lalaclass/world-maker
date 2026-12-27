@@ -1,4 +1,4 @@
-# 동화 속 성을 코드로 빚는다 (트리포 크레딧 안 듦).  python tools/castleprop.py 나올폴더/
+# 동화 속 성 둘(큰 성 fort, 뾰족 성 castle)을 코드로 빚는다 (트리포 크레딧 안 듦).  python tools/castleprop.py 나올폴더/
 import sys,numpy as np
 from dinoprop import ss
 from seaprop import rgb,mix,glb
@@ -7,6 +7,7 @@ O=sys.argv[1] if len(sys.argv)>1 else 's/'
 R=np.random.default_rng(11);L=[];SOL=[];pi=np.pi
 WALL,WALL2,STONE,BASE=rgb(250,234,206),rgb(240,216,182),rgb(226,198,160),rgb(196,172,146)
 BLUE,BLUE2=rgb(58,116,206),rgb(38,82,166);GOLD=rgb(246,190,64);WOOD=rgb(150,92,52);IRON=rgb(86,78,84);RED=rgb(222,64,84);GLOW=rgb(255,206,104)
+ROOF=[BLUE,BLUE2];CORAL,CORAL2=rgb(238,104,92),rgb(188,62,70);LEAF,LEAF2=rgb(118,182,84),rgb(62,128,62);PINK=rgb(250,150,176)
 def put(P,N,F,C,ro):L.append((P,N,F,np.broadcast_to(C,P.shape)*1.,ro))
 yaw=lambda a:np.array([[np.cos(a),0,np.sin(a)],[0,1,0],[-np.sin(a),0,np.cos(a)]])   # a 만큼 +z 를 +x 쪽으로
 def rbox(c,b,r,col,M=None,ro=.85,cell=9):
@@ -33,9 +34,9 @@ def lathe(cx,cz,prof,col,n=40,ro=.85,sx=1,sz=1,p=2,m=1):
 def ball(c,r,col=GOLD,ro=.4):
     from seaprop import ball as B
     P,F=B(14,10);put(P*r+np.array(c),P.copy(),F,col,ro)
-def roof(cx,cz,r,y,h,rows,n,c1=BLUE,c2=BLUE2,sx=1,sz=1,p=2,tiles=None):
+def roof(cx,cz,r,y,h,rows,n,sx=1,sz=1,p=2,tiles=None):
     """기와를 한 줄씩 겹쳐 얹은 고깔 지붕. 끝이 살짝 들린다"""
-    tiles=tiles or max(10,int(r*22));a=np.linspace(0,2*pi,n,endpoint=False)[:,None];k=(np.abs(np.sin(a))**p+np.abs(np.cos(a))**p)**(-1/p)
+    c1,c2=ROOF;tiles=tiles or max(10,int(r*22));a=np.linspace(0,2*pi,n,endpoint=False)[:,None];k=(np.abs(np.sin(a))**p+np.abs(np.cos(a))**p)**(-1/p)
     prof=lambda t:r*((1-t)**1.12*.93+.07*(1-t)**7)
     for i in range(rows):
         t0,t1=i/rows,min(1,(i+1.12)/rows);nt=max(6,round(tiles*(1-.62*i/rows)));w=a/(2*pi)*nt+.5*(i%2);sc=np.abs(np.sin(pi*w))**.6   # 기와 하나하나의 둥근 끝
@@ -43,8 +44,8 @@ def roof(cx,cz,r,y,h,rows,n,c1=BLUE,c2=BLUE2,sx=1,sz=1,p=2,tiles=None):
         Y=Y+(1-sc)*h/rows*.30*np.array([1,1,.25,0])[None];R0=R0-(1-sc)*.018*np.array([0,1,1,0])[None]
         X=np.stack([cx+np.sin(a)*k*R0.clip(0)*sx,Y,cz+np.cos(a)*k*R0.clip(0)*sz],-1);tn=np.random.default_rng(i+int(cx*10)+50).uniform(-.10,.10,nt+1)[np.floor(w).astype(int)%nt]
         C=mix(c2,c1,(.35+.65*sc)*np.array([.0,.75,1,1])[None])*(1+tn)[...,None]*(1+.16*i/rows);L.append(grid(X,C,.6,True,lambda P:np.c_[P[:,0]-cx,np.full(len(P),.2),P[:,2]-cz]))
-    lathe(cx,cz,[(prof(q)*.90,y+h*q) for q in np.linspace(0,.97,7)],BLUE2*.8,n,.9,sx,sz,p)   # 기와 틈으로 하늘이 비치지 않게
-    lathe(cx,cz,[(0,y+.03),(r*.97,y+.03)],BLUE2*.55,n,.9,sx,sz,p);SOL.append(('cone',cx,cz,r*max(sx,sz),y,h))
+    lathe(cx,cz,[(prof(q)*.90,y+h*q) for q in np.linspace(0,.97,7)],c2*.8,n,.9,sx,sz,p)   # 기와 틈으로 하늘이 비치지 않게
+    lathe(cx,cz,[(0,y+.03),(r*.97,y+.03)],c2*.55,n,.9,sx,sz,p);SOL.append(('cone',cx,cz,r*max(sx,sz),y,h))
 def flag(cx,cz,y,s=1,col=RED,ph=0):
     lathe(cx,cz,[(.030*s,y-.15),(.024*s,y+.62*s)],GOLD*.92,8,.5);ball((cx,y,cz),.075*s);ball((cx,y+.64*s,cz),.048*s)
     u=np.linspace(0,1,14)[:,None];v=np.linspace(-1,1,5)[None];X=np.stack([cx+.02+u*.62*s*np.ones_like(v),y+.42*s+v*.17*s*(1-u)+.03*s*np.sin(u*5+ph),cz+.07*s*np.sin(u*6.5+ph)*u**.5*np.ones_like(v)],-1);C=mix(col*.86,col,.5+.5*np.sin(u*6.5+ph+1)*np.ones_like(v))
@@ -101,6 +102,17 @@ def banner(o,M,y,w,h,col):
     u=np.linspace(-1,1,9)[:,None];v=np.linspace(0,1,8)[None];cut=.16*h*(1-np.abs(u));X=np.stack([u*w*np.ones_like(v),y-v*(h-cut),.05+.018*np.cos(u*7)*v],-1);e=np.maximum(np.abs(u)*np.ones_like(v),0);C=np.where((e>.8)[...,None],GOLD,col);P,N,F,C,ro=grid(X,C,.85,out=lambda P:np.tile((0,0,1),(len(P),1)));L.append((P@M.T+o,N@M.T,F,C,ro))
     rbox(M@np.array((0,y+.01,.06))+o,(w+.07,.026,.026),.02,GOLD,M,.45)
     a=np.linspace(0,2*pi,11)[:-1];q=np.where(np.arange(10)%2,.42,1.)*w*.52;S=np.r_[[(0,0,.09)],np.c_[np.sin(a)*q,np.cos(a)*q,np.full(10,.088)]];F=np.array([(0,(i+1)%10+1,i+1) for i in range(10)]);put((S+(0,y-h*.42,0))@M.T+o,np.tile((0,0,1.),(11,1))@M.T,F,GOLD,.5)
+def door(o,w=.46,h=.86):
+    npl=7   # 나무 문
+    for i in range(npl):
+        x=(-1+(2*i+1)/npl)*w;H=h+np.sqrt(max(0,w*w-(abs(x)-.0)**2))-.015;rbox(o+(x,H/2+.08,-.01),(w/npl*.95,H/2,.045),.016,tone(WOOD,.10))
+    for y in(.36,.86):rbox(o+(0,y,.035),(w*.97,.045,.022),.014,IRON,ro=.5);[ball(o+(x,y,.06),.024,rgb(196,190,196),.4) for x in np.linspace(-.38,.38,5)]
+    for s in(-1,1):ball(o+(s*.075,.62,.055),.042,GOLD)
+    m=11
+    for i in range(m):
+        t=pi*i/(m-1);M=np.array([[np.cos(t-pi/2),-np.sin(t-pi/2),0],[np.sin(t-pi/2),np.cos(t-pi/2),0],[0,0,1]]);rbox(o+(np.cos(t)*(w+.075),h+.08+np.sin(t)*(w+.075),.01),(.085,.085,.085 if i!=m//2 else .11),.026,tone(STONE,.05) if i!=m//2 else GOLD,M)
+    for s in(-1,1):
+        for i in range(4):rbox(o+(s*(w+.075),.17+i*.215,.01),(.085,.102,.085),.026,tone(STONE,.05))
 def castle():
     # 바닥 돌판
     rbox((0,.05,-.1),(4.0,.07,2.95),.05,mix(BASE,STONE,.1),cell=.4);I=np.eye(3)
@@ -116,16 +128,7 @@ def castle():
     rbox((0,1.2,zf),(.80,1.2,.36),.03,WALL,cell=.2);SOL.append(('box',np.array((0,1.2,zf)),(.80,1.2,.36),I));rbox((0,2.38,zf),(.84,.07,.44),.035,STONE,cell=.3)
     for z in(zf+.36,zf-.36):
         for i in range(4):rbox((-.54+i*.36,2.57,z),(.115,.15,.075),.04,WALL)
-    o=np.array((0,0,zf+.365));w,h=.46,.86;npl=7   # 나무 문
-    for i in range(npl):
-        x=(-1+(2*i+1)/npl)*w;H=h+np.sqrt(max(0,w*w-(abs(x)-.0)**2))-.015;rbox(o+(x,H/2+.08,-.01),(w/npl*.95,H/2,.045),.016,tone(WOOD,.10))
-    for y in(.36,.86):rbox(o+(0,y,.035),(w*.97,.045,.022),.014,IRON,ro=.5);[ball(o+(x,y,.06),.024,rgb(196,190,196),.4) for x in np.linspace(-.38,.38,5)]
-    for s in(-1,1):ball(o+(s*.075,.62,.055),.042,GOLD)
-    m=11
-    for i in range(m):
-        t=pi*i/(m-1);M=np.array([[np.cos(t-pi/2),-np.sin(t-pi/2),0],[np.sin(t-pi/2),np.cos(t-pi/2),0],[0,0,1]]);rbox(o+(np.cos(t)*(w+.075),h+.08+np.sin(t)*(w+.075),.01),(.085,.085,.085 if i!=m//2 else .11),.026,tone(STONE,.05) if i!=m//2 else GOLD,M)
-    for s in(-1,1):
-        for i in range(4):rbox(o+(s*(w+.075),.17+i*.215,.01),(.085,.102,.085),.026,tone(STONE,.05))
+    door(np.array((0,0,zf+.365)))
     for i in range(3):rbox((0,.045+.0*i,zf+.62+.24*i),(.74+.07*i,.09-.027*i,.16),.03,tone(STONE,.03))
     # 가운데 큰 집
     cz=-.55;W,D,HH=1.62,1.18,3.35
@@ -140,6 +143,33 @@ def castle():
     # 양옆 날씬한 탑과 가운데 높은 탑
     for s in(-1,1):tower(s*1.62,cz+.55,.40,4.15,1.45,8,34,[(s*.12,3.15,.085,.2)],.8,rgb(255,206,84),seed=70+s,base=False,st=6)
     tower(0,cz-.35,.60,5.35,1.75,9,44,[(0,4.45,.13,.26),(pi,4.4,.12,.24),(pi/2,4.4,.12,.24),(-pi/2,4.4,.12,.24)],1.1,RED,seed=80,base=False,st=0)
+def bush(x,z,s,g,rose=True):
+    """둥근 덤불과 작은 장미"""
+    for _ in range(6):
+        a=g.uniform(0,2*pi);q=s*g.uniform(.25,.75);c=np.array((x+np.sin(a)*q,.2+s*g.uniform(.35,.75),z+np.cos(a)*q*.8));k=s*g.uniform(.42,.6);ball(c,k,mix(LEAF2,LEAF,g.uniform(.2,1)),.9)
+        if rose:
+            d=np.array((np.sin(a)*.6,.55,abs(np.cos(a))+.3));d/=np.linalg.norm(d);ball(c+d*k*.97,s*.17,PINK*g.uniform(.94,1.0),.7)
+def spire():
+    """뾰족 성: 가운데 높은 탑에 날씬한 탑들이 기대어 선다"""
+    ROOF[:]=[CORAL,CORAL2];g=np.random.default_rng(5)
+    for i,(rr,y) in enumerate(((2.02,.09),(1.88,.22))):
+        lathe(0,0,[(rr-.05,0),(rr,.03),(rr,y-.03),(rr-.04,y),(0.05,y)],mix(BASE,STONE,.1+.4*i),64);SOL.append(('cyl',0,0,rr,0,y))
+    tower(0,-.15,.90,4.35,2.65,12,60,[(0,3.12,.18,.42),(1.25,3.3,.13,.32),(-1.25,3.3,.13,.32),(pi,3.1,.15,.34)],1.15,RED,seed=101,st=26)
+    G=rgb(255,206,84)
+    for x,z,q,H,h,s in((-1.18,.55,.40,2.45,1.55,111),(1.20,.50,.42,3.0,1.65,112),(-1.0,-1.12,.42,3.45,1.7,113),(1.02,-1.10,.38,2.6,1.45,114)):
+        a=np.arctan2(x,z);tower(x,z,q,H,h,8,36,[(a*.45,H-1.02,.09,.22)],.8,G,seed=s,st=7)
+    # 앞으로 나온 문간채와 뾰족지붕
+    cz,w,H=.98,.62,1.72;I=np.eye(3)
+    lathe(0,cz,[(1.03,0),(1,.35),(1,H)],lambda X:mix(WALL2,WALL,ss(.2,1.4,X[...,1])),64,sx=w,sz=.42,p=9,m=3);SOL.append(('box',np.array((0,H/2,cz)),(w*.97,H/2,.41),I))
+    lathe(0,cz,[(.9,H-.12),(1.06,H-.12),(1.09,H-.07),(1.09,H),(.8,H+.01)],STONE,64,sx=w,sz=.42,p=9);roof(0,cz,1.2,H,1.0,6,72,sx=w,sz=.44,p=7,tiles=20);ball((0,H+1.0,cz),.07)
+    door(np.array((0,.17,cz+.42)),.36,.66)
+    for i in range(3):rbox((0,.17-.055*i,cz+.60+.17*i),(.56+.07*i,.05,.13),.03,tone(STONE,.03))
+    for s in(-1,1):o,M=onwall(s*1.19,.52,.40,s*.25);banner(o,M,1.28,.13,.55,RED)
+    # 큰 탑 어깨에 매달린 꼬마 탑 둘
+    for s,y in((1,3.62),(-1,3.88)):
+        a=s*.86;x,z=np.sin(a)*.95,np.cos(a)*.95-.15;q=.25;lathe(x,z,[(.02,y-.52),(.10,y-.40),(q*.9,y-.10),(q+.04,y),(q+.04,y+.07),(q,y+.09),(q,y+.80)],lambda X:mix(STONE,WALL,ss(y-.1,y+.15,X[...,1])),28,m=2);SOL.append(('cyl',x,z,q,y-.2,y+.8))
+        ball((x,y-.54,z),.06);lathe(x,z,[(q*.9,y+.72),(q+.07,y+.72),(q+.08,y+.76),(q+.07,y+.86),(q*.5,y+.86)],STONE,28);roof(x,z,q+.14,y+.84,1.0,6,28);ball((x,y+1.85,z),.05);o,M=onwall(x,z,q-.005,a*.6);arch(o,M,y+.26,.065,.17,glow,fr=.024)
+    for x,z,s in((-.80,1.50,.19),(-1.10,1.25,.24),(.82,1.50,.19),(1.13,1.23,.25),(-1.68,.35,.20),(1.70,.25,.20),(1.62,-.55,.22),(-1.62,-.45,.22),(0,-1.62,.24),(.45,-1.6,.18)):bush(x,z,s,g)
 def sdf(P):
     d=np.full(len(P),9.)
     for s in SOL:
@@ -153,11 +183,12 @@ def shade(P,N):
     a=np.zeros(len(P))
     for h,w in((.10,.30),(.24,.38),(.5,.32)):a+=w*(1-(sdf(P+N*h)/h).clip(0,1))
     return 1-a
-if __name__=='__main__':
-    castle();G={}
+def save(name):
+    G={}
     for P,N,F,C,ro in L:
         k=.6+.4*ss(.05,.95,shade(P,N));C=C*np.c_[k**.85,k,k**.93];G.setdefault(round(ro,2),[]).append((P,N,F,C))
     out=[]
     for ro,Q in G.items():
         o=np.cumsum([0]+[len(q[0]) for q in Q]);out.append((np.concatenate([q[0] for q in Q]),np.concatenate([q[1] for q in Q]),np.concatenate([q[2]+o[i] for i,q in enumerate(Q)]),np.concatenate([q[3] for q in Q]).clip(0,1),ro))
-    P=np.concatenate([q[0] for q in out]);print('크기',P.min(0).round(2),P.max(0).round(2));glb(O+'fort.glb',[out],[dict(mesh=0)])
+    P=np.concatenate([q[0] for q in out]);print('크기',P.min(0).round(2),P.max(0).round(2));glb(O+name+'.glb',[out],[dict(mesh=0)]);L.clear();SOL.clear()
+if __name__=='__main__':castle();save('fort');spire();save('castle')

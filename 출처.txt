@@ -7,4 +7,4 @@ tools/items.json 에 src 가 tripo 인 모델(왕실 가족·공룡·동물·바
 불꽃·연기·물 효과·별똥별(js/effects.js): 직접 만듦 — 그림 파일 없이 코드로 그림
 작은 글씨 글꼴: 그리운 코코초이툰 (눈누에서 안내하는 무료 글꼴, 인터넷 주소로 불러 씀, 파일은 고치지 않음)
 공룡 알·알 둥지·공룡 뼈·뼈 화석: 직접 만듦 — 코드로 빚음 (tools/dinoprop.py)
-큰 성: 직접 만듦 — 코드로 빚음 (tools/castleprop.py)
+큰 성·뾰족 성: 직접 만듦 — 코드로 빚음 (tools/castleprop.py)
