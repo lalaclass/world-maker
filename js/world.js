@@ -206,7 +206,7 @@ export class World{
       const zz=i.z,ss=i.d.s||1;this.sph.center.copy(i.root.position);this.sph.center.y+=zz[1]*ss/2;this.sph.radius=Math.hypot(...zz)*ss*.75+(i.d.fx==='round'?zz[2]*1.5*ss+4:i.d.fx==='go'?6*ss:1.5)+(low?0:4)+(i.jet?.visible?8*ss:0);
       const vis=i.root.visible=this.fru.intersectsSphere(this.sph);if(low&&vis){if(!i.blob)this.blob(i);i.blob.scale.set(i.z[0]*1.25+.2,1,i.z[2]*1.25+.2);i.blob.visible=!i.d.wallOn&&!i.item.wall&&!i.model.userData.tick;i.blob.position.set(i.fx.position.x,(-(i.d.e||0)+.03)/ss,i.fx.position.z);}else if(i.blob)i.blob.visible=false;
       if(i.mx&&!i.fixed){i.acc=(i.acc||0)+dt;if(vis&&(!half||(this.fc+i.d.id)%2===0)){i.mx.update(i.acc);i.acc=0;}}
-      if(vis){i.model.userData.tick?.(t+i.ph,this.P,half);if(i.jet?.visible)i.jet.userData.tick(t+i.ph,this.P,half,i);}
+      if(vis){i.model.userData.tick?.(t+i.ph,this.P,half,i);if(i.jet?.visible)i.jet.userData.tick(t+i.ph,this.P,half,i);}
       const f=i.d.fx||'none';applyFx(f,i.fx,f==='round'||f==='go'||f==='spin'?t-i.t0:t+i.ph,i);
       if(i.lie){const to=i.act==='lie'?1:0;if(i.lk!==to||i.lkd!==to){i.lk=to?Math.min(1,i.lk+dt*2):Math.max(0,i.lk-dt*2);i.lkd=i.lk;const e=T.MathUtils.smoothstep(i.lk,0,1);i.lay.quaternion.identity().slerp(i.lie.q,e);i.lay.position.copy(i.lie.p).multiplyScalar(e);}}
       if(i.pop>0){i.pop=Math.max(0,i.pop-dt*3.2);const q=Math.sin((1-i.pop)*Math.PI*3)*i.pop*.16;i.fx.scale.y*=1-q;i.fx.scale.x*=1+q*.6;i.fx.scale.z*=1+q*.6;}

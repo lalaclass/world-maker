@@ -259,6 +259,22 @@
 "src": "tripo"
 },
 {
+"k": "fox",
+"c": "animal",
+"ko": "여우",
+"h": 1.25,
+"a": [
+"walk",
+"run",
+"idle",
+"jump",
+"eat",
+"sit",
+"lie"
+],
+"src": "tripo"
+},
+{
 "k": "panda",
 "c": "animal",
 "ko": "판다",
@@ -305,6 +321,23 @@
 "src": "tripo"
 },
 {
+"k": "tiger",
+"c": "animal",
+"ko": "호랑이",
+"h": 1.3,
+"a": [
+"walk",
+"run",
+"idle",
+"jump",
+"roar",
+"eat",
+"sit",
+"lie"
+],
+"src": "tripo"
+},
+{
 "k": "elephant",
 "c": "animal",
 "ko": "코끼리",
@@ -315,6 +348,21 @@
 "idle",
 "jump",
 "roar",
+"eat",
+"lie"
+],
+"src": "tripo"
+},
+{
+"k": "giraffe",
+"c": "animal",
+"ko": "기린",
+"h": 3.4,
+"a": [
+"walk",
+"run",
+"idle",
+"jump",
 "eat",
 "lie"
 ],
@@ -681,28 +729,6 @@
 "title": "Ninja"
 },
 {
-"k": "alien",
-"c": "people",
-"ko": "외계인",
-"h": 1.4,
-"a": [
-"fall",
-"hide",
-"ouch",
-"idle",
-"jump",
-"no",
-"punch",
-"run",
-"walk",
-"wave",
-"yes",
-"lie"
-],
-"src": "RRliSQBP7r",
-"title": "Alien"
-},
-{
 "k": "tree",
 "c": "nature",
 "ko": "나무",
@@ -817,6 +843,48 @@
 "src": "tripo"
 },
 {
+"k": "alien",
+"c": "space",
+"ko": "외계인",
+"h": 1.4,
+"a": [
+"fall",
+"hide",
+"ouch",
+"idle",
+"jump",
+"no",
+"punch",
+"run",
+"walk",
+"wave",
+"yes",
+"lie"
+],
+"src": "RRliSQBP7r",
+"title": "Alien"
+},
+{
+"k": "rockmon",
+"c": "space",
+"ko": "우주 괴물",
+"h": 2.6,
+"a": [
+"idle",
+"walk",
+"run",
+"jump",
+"wave",
+"dance",
+"bow",
+"clap",
+"cheer",
+"sit",
+"lie"
+],
+"src": "tripo"
+},
+{
 "k": "robot",
 "c": "space",
 "ko": "로봇",
@@ -895,6 +963,15 @@
 "a": [],
 "src": "T7Ge6maWq4",
 "title": "Geodesic Dome"
+},
+{
+"k": "meteor",
+"c": "space",
+"ko": "별똥별",
+"h": 2.1,
+"a": [],
+"y": 2,
+"src": "js/effects.js"
 },
 {
 "k": "santa",

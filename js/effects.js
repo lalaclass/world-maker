@@ -178,4 +178,29 @@ export function breath(){const o=new T.Group(),S=26,R=4.6;
   o.userData.tick=(t,P,low,i)=>{tick(t,P,low);head??=i.model.getObjectByName('head');for(const c of o.children)c.material.uniforms.uC.value=i.cur?.time||0;
     if(head){off.setPosition(0,-.012,.046);m4.copy(i.fx.matrixWorld).invert().multiply(head.matrixWorld).multiply(off).decompose(o.position,o.quaternion,sc);}};
   return o;}
-export const EFX={fire,smoke,water};
+// ---------- 별똥별: 도톰한 별 + 비치듯 옅은 꼬리 + 작고 흐린 반짝이 몇 개 (선생님: 화려하지 않고 차분하게, 마법을 고르기 전에는 완전히 멈춤). '왔다 갔다'·'한 바퀴 돌기'를 걸면 꼬리가 가는 쪽 반대로 눕는다 ----------
+function meteor(){const o=new T.Group(),HP=[-.75,.70,.2],L=2.4,S=30,D0=new T.Vector3(.80,.50,-.30).normalize(),D1=new T.Vector3(0,.16,-1).normalize();
+  const C=`uniform vec3 uD;const vec3 H=vec3(${HP.map(x=>x.toFixed(3)).join(',')});vec3 at(float y){return H+uD*y*${L.toFixed(2)}+vec3(0.,sin(y*5.-uT*2.4)*.07*y,0.);}`;
+  // 꼬리: 옅은 띠 하나
+  const P=[],I=[];for(let i=0;i<=S;i++)for(const x of[-1,1])P.push(x,i/S,0);for(let i=0;i<S;i++)I.push(2*i,2*i+1,2*i+3,2*i,2*i+3,2*i+2);
+  for(const [w,k] of [[.42,0]]){const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setIndex(I);
+    part(o,g,mat(`${C}void main(){float y=position.y;vQ=position.xy;vS=vec4(0.);vA=1.;vec4 a=modelViewMatrix*vec4(at(y),1.),b=modelViewMatrix*vec4(at(y+.02),1.);vec3 d=normalize(cross(b.xyz-a.xyz,a.xyz)+1e-6);vec4 mv=a;mv.xyz+=d*position.x*${w.toFixed(2)}*(1.-y*.72)*gs();gl_Position=projectionMatrix*mv;${FOGV}}`,
+      `void main(){float x=vQ.x,y=vQ.y;vec4 n=texture2D(uN,vec2(x*.16+${k}.3,y*.9-uT*.55)),m=texture2D(uN,vec2(x*.4,y*2.1-uT*1.1));float d=1.-abs(x)-(n.r-.4)*1.1*y-(m.g-.5)*.5*y;
+        float A=smoothstep(0.,${k?'.55':'.85'},d)*pow(1.-y,${k?'1.5':'1.15'})*${k?'.95':'.66'}*(1.-smoothstep(.85,1.,abs(x)));
+        vec3 c=${k?'mix(vec3(1.,.97,.80),tnt(vec3(1.,.74,.25),mix(uTint,vec3(1.),.4)),smoothstep(.0,.45,y))':'mix(tnt(vec3(1.,.88,.52),mix(uTint,vec3(1.),.45)),vec3(1.,.98,.94),y)'};float kC=A,kA=A*.78;gl_FragColor=vec4(c,1.);${ENDF}}`),3+k);}
+  // 흩날리는 네 갈래 반짝이
+  part(o,quads(12,19),mat(`${C}void main(){float l=fract(aK*5.3+uT*(.22+.16*aS.w));vQ=position.xy;vS=aS;vA=l;vec3 p=at(l*1.05)+(aS.xyz-.5)*(.45+.75*l);vec4 mv=modelViewMatrix*vec4(p,1.);mv.xy+=position.xy*(.035+.045*aS.y)*(.65+.35*sin(uT*6.+aS.x*40.))*gs();gl_Position=projectionMatrix*mv;${FOGV}}`,
+    `void main(){vec2 q=abs(vQ);float s=max(0.,1.-length(q)),A=clamp(s*s*.7+max(0.,1.-(q.x*9.+q.y))*s+max(0.,1.-(q.y*9.+q.x))*s,0.,1.)*smoothstep(0.,.08,vA)*(1.-smoothstep(.6,1.,vA));A*=.75;float kC=A,kA=A;gl_FragColor=vec4(mix(vec3(1.),tnt(vec3(1.,.92,.70),uTint),.3),1.);${ENDF}}`),5);
+  const uD={value:D0.clone()};for(const c of o.children)c.material.uniforms.uD=uD;
+  finish(o,[2.7,2.1,1.2],.6);
+  // 도톰하고 모서리가 둥근 별
+  const A=140,B=22,V=[],F=[],R=a=>.36+.27*Math.pow(.5+.5*Math.cos(5*(a-Math.PI/2)),1.25);
+  V.push(0,0,.27);for(let s=1;s<2*B;s++){const f=s/B*Math.PI/2,k=Math.pow(Math.sin(f),.86);for(let i=0;i<A;i++){const a=i/A*2*Math.PI,r=R(a)*k;V.push(Math.cos(a)*r,Math.sin(a)*r,.27*Math.cos(f));}}V.push(0,0,-.27);
+  const last=V.length/3-1,at=(s,i)=>1+(s-1)*A+i%A;for(let i=0;i<A;i++){F.push(0,at(1,i),at(1,i+1),last,at(2*B-1,i+1),at(2*B-1,i));for(let s=1;s<2*B-1;s++)F.push(at(s,i),at(s+1,i),at(s+1,i+1),at(s,i),at(s+1,i+1),at(s,i+1));}
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(V,3));g.setIndex(F);g.computeVertexNormals();
+  const m=new T.MeshStandardMaterial({color:'#f7cb35',emissive:'#f0b428',emissiveIntensity:.30,roughness:.9}),star=new T.Mesh(g,m);star.position.set(...HP);star.rotation.set(-.08,-.18,.16);o.add(star);
+  const u=o.userData,tick=u.tick,tnt=u.setTint;let t0;
+  u.tick=(t,P,low,i)=>{const f=i?.d.fx;tick(f&&f!=='none'?t:1.35,P,low);const go=f==='go'||f==='round',dt=Math.min(.1,Math.abs(t-(t0??t)));t0=t;uD.value.lerp(go?D1:D0,1-Math.exp(-dt*5)).normalize();};
+  u.setTint=c=>{if(c==='stone')c='#cfccc3';if(c==='gold')c='#f2b01e';tnt(c);m.color.set(c||'#f7cb35');m.emissive.set(c||'#f0b428');};
+  return o;}
+export const EFX={fire,smoke,water,meteor};
