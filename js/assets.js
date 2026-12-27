@@ -1,11 +1,11 @@
 // 모델을 불러와 크기와 바닥을 맞춘 '몸'을 만들어 준다. 한 번 받은 모델은 다시 쓴다
-import * as T from 'three';
+import {model} from './ver.js';import * as T from 'three';
 import {GLTFLoader} from '../vendor/loaders/GLTFLoader.js';
 import {clone} from '../vendor/utils/SkeletonUtils.js';
 import {ITEMS} from './catalog.js';import {PROPS,makeProp} from './props.js';import {soften,tint} from './tint.js';
 export const BY=Object.fromEntries(ITEMS.map(i=>[i.k,i]));
 const L=new GLTFLoader(),cache=new Map();
-const load=k=>{if(!cache.has(k))cache.set(k,L.loadAsync(`models/${k}.glb`).then(g=>{soften(g.scene);return g;}).catch(e=>{cache.delete(k);throw e;}));return cache.get(k);};
+const load=k=>{if(!cache.has(k))cache.set(k,L.loadAsync(model(k)).then(g=>{soften(g.scene);return g;}).catch(e=>{cache.delete(k);throw e;}));return cache.get(k);};
 export async function makeBody(k){
   const i=BY[k],prop=PROPS.includes(k),g=prop?null:await load(k);
   const o=prop?makeProp(k):clone(g.scene);

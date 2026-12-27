@@ -1,5 +1,5 @@
 import {World} from './world.js';import {CATS,ITEMS} from './catalog.js';import {BY} from './assets.js';
-import {actName,FX} from './fx.js';import {PLACES,TIMES,WEATHER,WALLS,WC,FLOORS,ROOMS} from './places.js';import * as DB from './store.js';import {newId,sendPhoto} from './send.js';import {I,SKY} from './icons.js';
+import {thumb} from './ver.js';import {actName,FX} from './fx.js';import {PLACES,TIMES,WEATHER,WALLS,WC,FLOORS,ROOMS} from './places.js';import * as DB from './store.js';import {newId,sendPhoto} from './send.js';import {I,SKY} from './icons.js';
 const $=q=>document.querySelector(q),el=(h)=>{const t=document.createElement('template');t.innerHTML=h.trim();return t.content.firstChild;},esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const STORY=document.body.dataset.app==='story',MAX=60,MAXS=STORY?4:8;let work=null,cur=0,hist=[],hp=0,tab=CATS[0][0],ptab='act',clip=null,busy=false,saveT=0,dirty=false;
 const sc=()=>work.scenes[cur];
@@ -40,14 +40,14 @@ function addScene(){if(busy||work.scenes.length>=MAXS)return;modal(`<h2>${STORY?
 // ---------- 진열대 ----------
 function shelf(){
   const t=$('#tabs');t.innerHTML='';const add=(k,h)=>{const b=el(`<button role="tab" aria-selected="${tab===k}" class="${tab===k?'on':''}">${h}</button>`);b.onclick=()=>{tab=k;$('#row').scrollLeft=0;shelf();fold(false);};t.append(b);};
-  add('bg',I.wx+'효과');const mu=sc().place==='museum';if(tab==='room'&&!mu)tab='museum';t.classList.toggle('mu',mu);if(mu)add('room',I.room+'방');CATS.forEach(([k,n,r])=>add(k,`<img src="thumbs/${r}.webp" alt="">${n}`));
+  add('bg',I.wx+'효과');const mu=sc().place==='museum';if(tab==='room'&&!mu)tab='museum';t.classList.toggle('mu',mu);if(mu)add('room',I.room+'방');CATS.forEach(([k,n,r])=>add(k,`<img src="${thumb(r)}" alt="">${n}`));
   const r=$('#row');r.innerHTML='';$('#shelf').dataset.c=tab;$('#shelf').classList.toggle('isbg',tab==='bg'||tab==='room');
   if(tab==='bg'){const s=sc(),b=el('<div class="bg"></div>');  // 효과: 장소는 문으로 이미 골랐으니 언제와 날씨만 바꾸고, 불꽃·연기·물은 물건처럼 끌어다 놓는다
     for(const[k,o,f]of[['time',TIMES,'언제'],['weather',WEATHER,'날씨']]){const q=el(`<fieldset><legend>${f}</legend></fieldset>`);for(const v in o){const x=el(`<button class="op ${s[k]===v?'on':''}"><i style="background:${SKY[v][0]}"><svg viewBox="0 0 48 48" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${SKY[v][1]}</svg></i><span>${o[v]}</span></button>`);x.onclick=()=>{s[k]=v;W.setPlace(s);commit();shelf();};q.append(x);}b.append(q);}
-    const q=el('<fieldset class="efx"><legend>끌어다 놓기</legend></fieldset>');for(const i of ITEMS.filter(i=>i.c==='fx')){const x=el(`<button class="op" data-k="${i.k}"><i><img src="thumbs/${i.k}.webp" alt="" draggable="false"></i><span>${i.ko}</span></button>`);x.onpointerdown=e=>grab(e,i,x);x.onclick=e=>{if(e.detail===0)place(i.k);};q.append(x);}b.append(q);
+    const q=el('<fieldset class="efx"><legend>끌어다 놓기</legend></fieldset>');for(const i of ITEMS.filter(i=>i.c==='fx')){const x=el(`<button class="op" data-k="${i.k}"><i><img src="${thumb(i.k)}" alt="" draggable="false"></i><span>${i.ko}</span></button>`);x.onpointerdown=e=>grab(e,i,x);x.onclick=e=>{if(e.detail===0)place(i.k);};q.append(x);}b.append(q);
     r.append(b);}
   else if(tab==='room'){const s=sc(),b=el('<div class="bg rooms"></div>'),D={wall:'green',floor:'wood',room:'one'};for(const[k,o,n]of[['wall',WALLS,'벽'],['floor',FLOORS,'바닥'],['room',ROOMS,'모양']]){const q=el(`<fieldset><legend>${n}</legend></fieldset>`);for(const v in o){const x=el(`<button class="op ${(s[k]||D[k])===v?'on':''}">${k==='room'?`<i class="rm">${RM[v]}</i>`:`<i style="background:${k==='wall'?WC[v]:FL[v]}"></i>`}<span>${o[v]}</span></button>`);x.onclick=()=>{s[k]=v;W.setPlace(s);if(k==='room'){reseat();W.homeCam();}commit();shelf();};q.append(x);}b.append(q);}r.append(b);}
-  else for(const i of ITEMS.filter(i=>i.c===tab)){const b=el(`<button class="it" data-k="${i.k}"><img src="thumbs/${i.k}.webp" alt="" draggable="false"><span style="--n:${i.ko.length}">${i.ko}</span></button>`);b.onpointerdown=e=>grab(e,i,b);b.onclick=e=>{if(e.detail===0)place(i.k);};r.append(b);}
+  else for(const i of ITEMS.filter(i=>i.c===tab)){const b=el(`<button class="it" data-k="${i.k}"><img src="${thumb(i.k)}" alt="" draggable="false"><span style="--n:${i.ko.length}">${i.ko}</span></button>`);b.onpointerdown=e=>grab(e,i,b);b.onclick=e=>{if(e.detail===0)place(i.k);};r.append(b);}
   fit();}
 // 방 모양 그림(위에서 본 모습)과 바닥 무늬
 const rm=p=>`<svg viewBox="0 0 48 60"><path d="M6 50V10h36v40" fill="none" stroke="#17324d" stroke-width="4"/>${p}</svg>`,ln=d=>`<path d="${d}" stroke="#1c72d8" stroke-width="4" fill="none"/>`;
@@ -74,7 +74,7 @@ const full=()=>{if(sc().items.length<MAX)return false;toast(`한 장면에는 ${
 function grab(e,it,b){
   if(e.button||busy)return;const x0=e.clientX,y0=e.clientY,g=$('#ghost');let on=false,i=null,want=null,dead=false;b.setPointerCapture(e.pointerId);
   const sg=$('#stage').getBoundingClientRect(),inS=e=>e.clientY<sg.bottom&&e.clientY>0,scn=sc();
-  const mv=e=>{if(!on&&Math.hypot(e.clientX-x0,e.clientY-y0)>7){if(full()){end();return;}on=true;g.src=`thumbs/${it.k}.webp`;
+  const mv=e=>{if(!on&&Math.hypot(e.clientX-x0,e.clientY-y0)>7){if(full()){end();return;}on=true;g.src=thumb(it.k);
       const d=fresh(it.k);W.make(d).then(n=>{if(dead||sc()!==scn){W.drop(n);return;}i=n;if(want)drag(want);}).catch(()=>{toast('물건을 가져오지 못했어요');end();});}
     if(on){want=e;drag(e);}};
   const drag=e=>{const s=i&&inS(e)?W.spot(i,e.clientX,e.clientY):null;if(s){if(!W.items.has(i.d.id))W.put(i);W.moveTo(i,s);}else if(i&&W.items.has(i.d.id)&&!inS(e)){W.drop(i);W.items.delete(i.d.id);}
@@ -189,7 +189,7 @@ const coach={on:false,k:0,S:[['put','물건을 끌어다 놓아요'],['move','�
     c.innerHTML=`<div class="say"><ol>${this.S.map((_,n)=>`<li class="${n<this.k?'ok':n===this.k?'on':''}">${n+1}</li>`).join('')}</ol><b>${this.S[this.k][1]}</b><button>${this.k===3?'다 알았어요':'안내 끄기'}</button></div>${w==='walk'?'':`<div class="hand">${w==='put'?'<img alt="">':''}${HAND}</div>`}`;c.querySelector('button').onclick=()=>this.stop();this.pos();
     if(w==='walk'){clearTimeout(this.z);this.z=setTimeout(()=>this.stop(),9000);}},
   pos(){if(!this.on)return;const c=$('#coach'),w=this.S[this.k][0],h=c.querySelector('.hand');if(!h)return;let q;
-    if(w==='put'){q=$('#row .it');const m=h.querySelector('img');if(q&&m.dataset.k!==q.dataset.k){m.dataset.k=q.dataset.k;m.src=`thumbs/${q.dataset.k}.webp`;}}
+    if(w==='put'){q=$('#row .it');const m=h.querySelector('img');if(q&&m.dataset.k!==q.dataset.k){m.dataset.k=q.dataset.k;m.src=thumb(q.dataset.k);}}
     else if(w==='move')q=$('#panel [data-t=act]:not(.on)')&&!$('#panel [data-t=fx].on')?$('#panel [data-t=act]'):$('#panel .chips button:nth-child(4)')||$('#panel [data-t=fx]');else q=$('#play');
     h.hidden=!q;if(!q)return;const r=q.getBoundingClientRect();h.style.left=r.left+r.width/2+'px';h.style.top=r.top+r.height*(w==='put'?.45:.6)+'px';
     if(w==='put'){const s=$('#stage').getBoundingClientRect();h.style.setProperty('--x',s.left+s.width*.45-r.left-r.width/2+'px');h.style.setProperty('--y',s.top+s.height*.62-r.top-r.height*.45+'px');}}};
