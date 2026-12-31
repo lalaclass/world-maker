@@ -55,10 +55,14 @@ function turn(k){flip?.();const n=Math.max(0,Math.min(LAST,leaf+k));if(n===leaf)
   if(matchMedia('(prefers-reduced-motion:reduce)').matches||!P.length){face();return;}
   const r=sheet(P[fwd?from:n]);if(fwd)face();pose(r,fwd?0:1);P[0].parentNode.append(r);let id,t0;const end=()=>{cancelAnimationFrame(id);r.remove();flip=null;face();};flip=end;
   const step=now=>{t0??=now;const t=Math.min(1,(now-t0)/TURN);if(t>=1)return end();pose(r,fwd?t:1-t);id=requestAnimationFrame(step);};id=requestAnimationFrame(step);}
-function book(s,L){const pg=(i,...kids)=>{const p=el('div',{className:'pg'+(i?'':' cover')+(i===leaf?' on':'')},...kids);p.inert=i!==leaf;return p;},b=el('div',{className:'bk'},pg(0,COVER.make(COVER.of(s.cover,s.id),s.title,s.name||who(s),L[0])),...L.map((u,i)=>pg(i+1,el('img',{src:u,alt:`${i+1}번째 장면`}),...(word(s,i)?[el('p',{textContent:word(s,i)})]:[]))));
+function book(s,L){const pg=(i,...kids)=>{const p=el('div',{className:'pg'+(i?'':' cover')+(i===leaf?' on':'')},...kids);p.inert=i!==leaf;return p;},b=el('div',{className:'bk'+(long(s)?' long':'')},pg(0,COVER.make(COVER.of(s.cover,s.id),s.title,s.name||who(s),L[0])),...L.map((u,i)=>pg(i+1,el('img',{src:u,alt:`${i+1}번째 장면`}),...(word(s,i)?[el('p',{textContent:word(s,i)})]:[]))));
   b.onclick=e=>{const r=b.getBoundingClientRect();turn(e.clientX<r.left+r.width/3?-1:1);};return b;}
 // 큰 사진: 한 장이면 img, 4컷 동화면 c1~c4
 const parts=s=>s.kind==='story'?['c1','c2','c3','c4']:['img'],word=(s,i)=>s.words?.[i]||'';
+// 한 컷이라도 25자가 넘으면 네 컷 모두 작은 글씨로 맞춘다
+const long=s=>!!s.words?.some(w=>w.length>25);
+// 낱말 단위로 너비 w 안에 줄을 나눈다 (띄어쓰기 없이 긴 글은 글자에서 끊는다)
+function wrap(g,t,w){const L=[''];for(const p of t.match(/\S+\s*/g)||[]){const k=L.length-1;if(g.measureText((L[k]+p).trimEnd()).width<=w){L[k]+=p;continue;}if(L[k])L.push('');for(const ch of p){const j=L.length-1;if(L[j]&&g.measureText((L[j]+ch).trimEnd()).width>w)L.push(ch);else L[j]+=ch;}}return L;}
 async function load(s){if(s.imgs)return s.imgs;if(full.has(s.id))return full.get(s.id);const L=await Promise.all(parts(s).map(async k=>pic((await COL.doc(s.id).collection('full').doc(k).get()).data()?.img)));if(L.every(Boolean))full.set(s.id,L);return L;}
 async function show(id){const s=find(id);if(!s)return;flip?.();if(open!==id)leaf=0;open=id;$('#view').hidden=false;$('#view h3').textContent=`${label(s)} · ${s.title||''}`;arrows();$('#close').focus({preventScroll:true});
   const st=s.kind==='story',put=L=>$('#view .pic').replaceChildren(st?book(s,L):el('img',{src:L[0],alt:''}));
@@ -66,8 +70,8 @@ async function show(id){const s=find(id);if(!s)return;flip?.();if(open!==id)leaf
   if(st)$('#view .pic').replaceChildren(el('p',{textContent:'동화를 불러오고 있어요...'}));else put([pic(s.thumb)]);
   try{const L=await load(s);if(open===id)put(L.every(Boolean)?L:[...L].map(u=>u||pic(s.thumb)));}catch(e){console.warn(e);if(open===id&&st)$('#view .pic').replaceChildren(el('p',{textContent:'동화를 불러오지 못했어요. 닫고 다시 눌러 주세요.'}));}}
 // 4컷 동화를 제목·이름·이야기까지 넣어 한 장으로 만든다
-async function page(s,L){await document.fonts.load('60px Pop','가');const c=document.createElement('canvas'),g=c.getContext('2d'),w=960,h=540,m=60,top=170,row=h+84;c.width=m*3+w*2;c.height=top+row*2+30;g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.fillStyle='#25184f';g.textBaseline='middle';g.font='72px Pop';g.fillText(s.title||'',m,90);g.font='700 34px Pretendard,sans-serif';g.textAlign='right';g.fillText(label(s),c.width-m,96);g.textAlign='left';
-  for(const[k,u]of L.entries()){const i=new Image();i.src=u;await i.decode();const x=m+k%2*(w+m),y=top+(k>>1)*row,z=Math.max(w/i.width,h/i.height),sw=w/z,sh=h/z;g.drawImage(i,(i.width-sw)/2,(i.height-sh)/2,sw,sh,x,y,w,h);g.font='700 36px Pretendard,sans-serif';g.fillText(`${k+1}. ${word(s,k)}`,x,y+h+38,w);}
+async function page(s,L){await document.fonts.load('60px Pop','가');const c=document.createElement('canvas'),g=c.getContext('2d'),w=960,h=540,m=60,top=170,sm=long(s),row=h+(sm?122:84);c.width=m*3+w*2;c.height=top+row*2+30;g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.fillStyle='#25184f';g.textBaseline='middle';g.font='72px Pop';g.fillText(s.title||'',m,90);g.font='700 34px Pretendard,sans-serif';g.textAlign='right';g.fillText(label(s),c.width-m,96);g.textAlign='left';
+  for(const[k,u]of L.entries()){const i=new Image();i.src=u;await i.decode();const x=m+k%2*(w+m),y=top+(k>>1)*row,z=Math.max(w/i.width,h/i.height),sw=w/z,sh=h/z;g.drawImage(i,(i.width-sw)/2,(i.height-sh)/2,sw,sh,x,y,w,h);g.font=`700 ${sm?31:36}px Pretendard,sans-serif`;wrap(g,`${k+1}. ${word(s,k)}`,w).forEach((t,j)=>g.fillText(t,x,y+h+(sm?32:38)+j*41,w));}
   return c.toDataURL('image/jpeg',.9);}
 function shut(){flip?.();open=null;$('#view').hidden=true;}
 const move=k=>{const s=shown[arrows()+k];if(s)show(s.id);};
