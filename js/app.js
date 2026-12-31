@@ -148,7 +148,7 @@ function pui(){const n=work.scenes.length,u=$('#pui');clearTimeout(ht);
   ht=setTimeout(()=>{const h=$('#phint');if(h)h.style.opacity=0;},7000);}
 function aim(on){if(busy)return;shot=on;W.shot(on);if(on)coach.stop();pui();}
 // 찍은 사진은 크게 보여 주고, 마음에 들면 선생님께 보낸다(이 컴퓨터에는 남기지 않는다)
-function shoot(){if(mclose||busy)return;const u=W.photo(1200,Math.round(1200*W.cv.clientHeight/W.cv.clientWidth)),f=$('#flash');f.classList.remove('go');void f.offsetWidth;f.classList.add('go');W.keys={};
+function shoot(){if(mclose||busy)return;const u=W.photo(1600,Math.round(1600*W.cv.clientHeight/W.cv.clientWidth)),f=$('#flash');f.classList.remove('go');void f.offsetWidth;f.classList.add('go');W.keys={};
   modal(`<h2>찰칵! 사진이 나왔어요</h2><img class="shotimg" src="${u}" alt="찍은 사진"><div class="bt"><button data-x>다시 찍기</button><button class="ok">${STORY?`${I.cam}이 사진으로 할래요`:`${I.send}선생님께 보내기`}</button></div>`,m=>{
     m.querySelector('.ok').onclick=()=>STORY?keepCut(u):sendForm([u]);});}
 // 누구인지는 작품을 새로 시작하면 지워진다(같은 컴퓨터를 다음 반 친구가 쓰므로)
