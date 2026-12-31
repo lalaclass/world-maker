@@ -34,7 +34,7 @@ let picking=false;const picked=new Set();
 function selBar(){const btn=(t,f,o={})=>{const b=el('button',{textContent:t,...o});b.onclick=f;return b;},n=picked.size,all=n===shown.length,noun=kind==='story'?'동화':'사진';
   $('#sel').replaceChildren(...(picking?[btn(all?'고르기 풀기':'모두 고르기',()=>{picked.clear();if(!all)shown.forEach(s=>picked.add(s.id));draw();}),btn('그만두기',()=>{picking=false;picked.clear();draw();}),
     btn(n?`고른 ${n}개 지우기`:'지울 것을 눌러 고르세요',async()=>{const L=shown.filter(s=>picked.has(s.id));if(!L.length||!confirm(`고른 ${noun} ${L.length}개를 지울까요? 되돌릴 수 없어요.`))return;if(await erase(L)){picking=false;picked.clear();draw();}},{className:'red',disabled:!n})]
-    :[btn('골라서 지우기',()=>{picking=true;picked.clear();draw();},{className:'line'}),
+    :[btn(saving||`지금 보이는 ${shown.length}개 모두 내려받기`,saveAll,{disabled:!!saving}),btn('골라서 지우기',()=>{picking=true;picked.clear();draw();},{className:'line'}),
       btn(`지금 보이는 ${shown.length}개 모두 지우기`,async()=>{const L=[...shown];if(confirm(`지금 보이는 ${noun} ${L.length}개를 모두 지울까요? 되돌릴 수 없어요.`))await erase(L);},{className:'line'})]));}
 // 목록의 동화는 표지로 보여 준다. 표지 고르기가 생기기 전 동화는 작은 그림이 네 컷짜리라 첫 컷만 오려 쓴다
 const cutOf=new Map();
@@ -74,6 +74,26 @@ async function page(s,L){await document.fonts.load('60px Pop','가');const c=doc
   for(const[k,u]of L.entries()){const i=new Image();i.src=u;await i.decode();const x=m+k%2*(w+m),y=top+(k>>1)*row,z=Math.max(w/i.width,h/i.height),sw=w/z,sh=h/z;g.drawImage(i,(i.width-sw)/2,(i.height-sh)/2,sw,sh,x,y,w,h);g.font=`700 ${sm?31:36}px Pretendard,sans-serif`;wrap(g,`${k+1}. ${word(s,k)}`,w).forEach((t,j)=>g.fillText(t,x,y+h+(sm?32:38)+j*41,w));}
   return c.toDataURL('image/jpeg',.9);}
 function shut(){flip?.();open=null;$('#view').hidden=true;}
+// 모두 내려받기: 지금 보이는 작품을 반별 폴더로 나누어 압축 파일 하나로 받는다
+let saving='';
+const CRC=Array.from({length:256},(_,n)=>{for(let k=0;k<8;k++)n=n&1?n>>>1^0xEDB88320:n>>>1;return n>>>0;}),crc=b=>{let c=~0;for(const x of b)c=CRC[(c^x)&255]^c>>>8;return~c>>>0;};
+// JPG는 이미 줄어든 파일이라 다시 압축하지 않고 묶기만 한다. files = [[경로, Uint8Array, Date]]
+function zip(files){const out=[],dir=[],bin=(...v)=>{const b=new Uint8Array(v.reduce((a,[n])=>a+n,0)),d=new DataView(b.buffer);let o=0;for(const[n,x]of v){n===2?d.setUint16(o,x,true):d.setUint32(o,x,true);o+=n;}return b;};let at=0,len=0;
+  for(const[path,data,d]of files){const nm=new TextEncoder().encode(path),h=[[2,20],[2,0x800],[2,0],[2,d.getHours()<<11|d.getMinutes()<<5|d.getSeconds()>>1],[2,d.getFullYear()-1980<<9|d.getMonth()+1<<5|d.getDate()],[4,crc(data)],[4,data.length],[4,data.length],[2,nm.length],[2,0]];
+    const one=bin([4,0x04034b50],...h),two=bin([4,0x02014b50],[2,20],...h,[2,0],[2,0],[2,0],[4,0],[4,at]);out.push(one,nm,data);dir.push(two,nm);at+=one.length+nm.length+data.length;len+=two.length+nm.length;}
+  return new Blob([...out,...dir,bin([4,0x06054b50],[2,0],[2,0],[2,files.length],[2,files.length],[4,len],[4,at],[2,0])],{type:'application/zip'});}
+const clean=t=>(t||'').replace(/[\\/:*?"<>|\x00-\x1f]/g,'').replace(/^[\s.]+|[\s.]+$/g,'');
+// 네 개씩 나누어 받고, 못 받은 작품은 miss 에 모은다
+async function pack(L,tick){const files=[],miss=[],used=new Set();let k=0,done=0;
+  await Promise.all([0,1,2,3].map(async()=>{while(k<L.length){const i=k++,s=L[i],had=full.has(s.id);
+    try{const im=await load(s);if(!im.length||!im.every(Boolean))throw Error('empty');const u=s.kind==='story'?await page(s,im):im[0];files[i]=[s,Uint8Array.from(atob(u.split(',')[1]),c=>c.charCodeAt(0))];}catch(e){console.warn(e);miss.push(s);}
+    if(!had)full.delete(s.id);tick(++done);}}));
+  return{miss,files:files.filter(Boolean).map(([s,b])=>{const p=`${s.g}학년 ${s.c}반/${[two(s.n)+'번',clean(s.name),clean(s.title)].filter(Boolean).join('_')}`;let q=p;for(let n=2;used.has(q.toLowerCase());n++)q=`${p} (${n})`;used.add(q.toLowerCase());return[q+'.jpg',b,when(s)];})};}
+async function saveAll(){if(saving||!shown.length)return;const L=[...shown],noun=kind==='story'?'동화':'사진',d=new Date(),name=`${noun}_${g?g+'학년_':''}${c?c+'반_':''}${d.getFullYear()}-${two(d.getMonth()+1)}-${two(d.getDate())}.zip`,say=t=>{saving=t;if($('#sel'))selBar();};
+  say(`모으고 있어요 0 / ${L.length}`);let r;
+  try{r=await pack(L,n=>say(`모으고 있어요 ${n} / ${L.length}`));if(r.files.length){const u=URL.createObjectURL(zip(r.files));el('a',{href:u,download:name}).click();setTimeout(()=>URL.revokeObjectURL(u),60000);}}
+  catch(e){console.warn(e);alert('내려받을 파일을 만들지 못했어요. 다시 눌러 주세요.');return;}finally{say('');}
+  if(r.miss.length)alert(`${noun} ${r.miss.length}개는 받지 못했어요. 지우기 전에 다시 내려받아 주세요.\n\n${r.miss.slice(0,15).map(s=>`${label(s)} 「${s.title||''}」`).join('\n')}${r.miss.length>15?'\n...':''}`);}
 const move=k=>{const s=shown[arrows()+k];if(s)show(s.id);};
 const go=k=>isBook()?turn(k):move(k);$('#prev').onclick=()=>go(-1);$('#next').onclick=()=>go(1);$('#pb').onclick=()=>move(-1);$('#nb').onclick=()=>move(1);$('#close').onclick=$('#x').onclick=shut;$('#view').onclick=e=>{if(e.target===$('#view')||e.target.className==='pic')shut();};
 $('#save').onclick=async()=>{const s=find(open);if(!s)return;let L;try{L=await load(s);if(!L.every(Boolean))throw 0;}catch{alert('사진을 다 불러오지 못했어요. 조금 뒤에 다시 눌러 주세요.');return;}const d=when(s);el('a',{href:s.kind==='story'?await page(s,L):L[0],download:s.best?`추천작품_${(s.title||'').replace(/[\\/:*?"<>|]/g,'')}.jpg`:`${s.g}학년${s.c}반${s.n}번_${(s.name||'').replace(/[\\/:*?"<>|]/g,'')}_${two(d.getMonth()+1)}${two(d.getDate())}_${time(d).replace(':','')}.jpg`}).click();};
