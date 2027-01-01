@@ -23,7 +23,7 @@ function draw(){
   $('#bar').replaceChildren(tab('photo','사진'),tab('story','4컷 동화'),tab('best','추천 작품'),el('i'),...(mine.length?[...chips('학년',uniq(mine.map(s=>s.g)),g,v=>{g=v;c=0;}),...chips('반',uniq(inG.map(s=>s.c)),c,v=>c=v),el('span',{id:'sel',className:'end'})]:[]));if(mine.length)selBar();$('#list').classList.toggle('picking',picking);
   const days=new Map();if(!isBest)for(const s of shown){const k=day(when(s));days.has(k)?days.get(k).push(s):days.set(k,[s]);}
   if(isBest){const part=(t,L,none)=>[el('h2',{},t+' ',el('small',{textContent:L.length+'개'})),L.length?el('div',{className:'gal'},...L.map(card)):el('p',{className:'hint',textContent:none})];
-    $('#list').replaceChildren(...part('우리 학생 작품',best,"아직 없어요. 잘한 작품을 열고 '추천 작품으로 옮기기'를 누르면 여기로 와요."),...part('기본 작품',SAMPLES));}
+    $('#list').replaceChildren(...part('우리 학생 작품',best,"아직 없어요. 잘한 작품을 열고 '추천 작품으로 옮기기'를 누르면 여기로 와요."),...[...new Set(SAMPLES.map(s=>s.group))].flatMap(n=>part(n,SAMPLES.filter(s=>s.group===n))));}
   else $('#list').replaceChildren(...(shown.length?[...days].flatMap(([k,L])=>[el('h2',{},k+' ',el('small',{textContent:L.length+'개'})),el('div',{className:'gal'},...L.map(card))]):[el('p',{className:'empty',textContent:`아직 받은 ${kind==='story'?'동화가':'사진이'} 없어요. 학생이 보내면 여기에 저절로 나타나요.`})]));
   $('#more').hidden=isBest||shots.length<max;
   if(open)arrows();
