@@ -57,12 +57,12 @@ window.SAMPLES=(V=>[
  {
   "title": "재채기하는 용",
   "name": "민준",
-  "cover": "G",
+  "cover": "C",
   "words": [
-   "용의 재채기에 불이 나자 모두 화를 냈어요.",
-   "그런데 소방관은 용에게 까닭을 물었어요.",
-   "그래서 재채기 나는 꽃을 함께 옮겨 줬어요.",
-   "용은 추운 밤을 녹여 주는 친구가 됐어요."
+   "용이 꽃밭에서 놀다가 재채기를 했어요. “에취!” 그만 불이 나와 집에 옮겨붙었어요.",
+   "“불이야!” 소방차가 달려왔어요. 소방관은 뜨거운 불 앞으로 용감하게 나아갔어요.",
+   "소방관과 소방차가 힘차게 물을 뿌렸어요. 활활 타던 불이 치이익 하고 꺼졌어요.",
+   "모두 소방관에게 고맙다고 인사했어요. 용도 미안하다고 말하고, 집 고치는 일을 도왔어요."
   ],
   "no": 6,
   "group": "공룡 이야기"
@@ -223,4 +223,4 @@ window.SAMPLES=(V=>[
   "no": 10,
   "group": "사람 이야기"
  }
-].map(s=>({...s,id:'sample'+s.no,g:1,kind:'story',best:true,fixed:true,thumb:`samples/${s.no}-1.webp?v=${V}`,imgs:[1,2,3,4].map(k=>`samples/${s.no}-${k}.webp?v=${V}`)})))(2);
+].map(s=>({...s,id:'sample'+s.no,g:1,kind:'story',best:true,fixed:true,thumb:`samples/${s.no}-1.webp?v=${V}`,imgs:[1,2,3,4].map(k=>`samples/${s.no}-${k}.webp?v=${V}`)})))(3);
